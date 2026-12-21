@@ -47,7 +47,8 @@
     "lang": "en",
     "region": "IN",
     "category": "national",
-    "trust": 0.85
+    "trust": 0.85,
+    "userAgent": "browser"
   },
   {
     "id": "indianexpress-tech",
@@ -57,7 +58,8 @@
     "lang": "en",
     "region": "IN",
     "category": "technology",
-    "trust": 0.85
+    "trust": 0.85,
+    "userAgent": "browser"
   },
   {
     "id": "ndtv-top",
@@ -167,7 +169,8 @@
     "lang": "en",
     "region": "IN",
     "category": "entertainment",
-    "trust": 0.85
+    "trust": 0.85,
+    "userAgent": "browser"
   },
   {
     "id": "hindustantimes-entertainment",
@@ -197,7 +200,8 @@
     "lang": "en",
     "region": "IN",
     "category": "health",
-    "trust": 0.85
+    "trust": 0.85,
+    "userAgent": "browser"
   },
   {
     "id": "indianexpress-politics",
@@ -207,7 +211,8 @@
     "lang": "en",
     "region": "IN",
     "category": "politics",
-    "trust": 0.85
+    "trust": 0.85,
+    "userAgent": "browser"
   },
   {
     "id": "thehindu-international",
