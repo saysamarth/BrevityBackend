@@ -4,10 +4,26 @@ const { stripHtml, canonicalUrl, parseDate, firstImageInHtml, truncate } = requi
 const DEFAULT_TIMEOUT_MS = 15000;
 const MAX_DESCRIPTION = 600;
 
-function buildParser(timeoutMs) {
+/**
+ * User-Agent presets. We identify as a bot by default; a few publishers
+ * (e.g. PIB) reject non-browser agents, so a source can opt into "browser".
+ */
+const USER_AGENTS = {
+    bot: 'BlyFtBot/1.0 (+news aggregator)',
+    browser: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+};
+
+function resolveUserAgent(ua) {
+    return USER_AGENTS[ua || 'bot'] || ua;
+}
+
+function buildParser(timeoutMs, userAgent) {
     return new Parser({
         timeout: timeoutMs,
-        headers: { 'User-Agent': 'BlyFtBot/1.0 (+news aggregator)' },
+        headers: {
+            'User-Agent': resolveUserAgent(userAgent),
+            Accept: 'application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8',
+        },
         customFields: {
             item: [
                 ['media:content', 'mediaContent', { keepArray: true }],
@@ -75,6 +91,7 @@ function toRawItem(item, source, since) {
  * @param {string} [cfg.region]  e.g. "IN", "IN-MH"
  * @param {string} [cfg.category] hint such as "national", "business"
  * @param {number} [cfg.trust]   0..1 editorial trust score used in ranking
+ * @param {string} [cfg.userAgent] "bot" (default), "browser", or a literal UA string
  * @param {object} [deps]
  * @param {{parseURL:(url:string)=>Promise<any>}} [deps.parser] injectable for tests
  */
@@ -82,7 +99,7 @@ function createRssSource(cfg, { parser, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
     for (const key of ['id', 'name', 'url', 'lang']) {
         if (!cfg?.[key]) throw new Error(`RSS source is missing "${key}"`);
     }
-    const p = parser || buildParser(timeoutMs);
+    const p = parser || buildParser(timeoutMs, cfg.userAgent);
 
     return {
         id: cfg.id,
@@ -109,4 +126,4 @@ function createRssSource(cfg, { parser, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
     };
 }
 
-module.exports = { createRssSource, toRawItem, pickImage };
+module.exports = { createRssSource, toRawItem, pickImage, resolveUserAgent, USER_AGENTS };
