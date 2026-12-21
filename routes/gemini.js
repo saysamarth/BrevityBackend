@@ -11,5 +11,3 @@ router.post('/generate', authMiddleware, rateLimit(60, 60000), generateContent);
 router.get('/health', getGeminiHealth);
 
 module.exports = router;
-
-module.exports = router;
