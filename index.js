@@ -12,6 +12,7 @@ const bookmarkRoutes = require('./routes/bookmark');
 const newsRoutes = require('./routes/news');
 const reactionRoutes = require('./routes/reactions');
 const geminiRoutes = require('./routes/gemini');
+const feedRoutes = require('./routes/feed');
 const passport = require('passport');
 const { connectToDB } = require('./config/db');
 
@@ -76,6 +77,7 @@ app.use('/api/bookmarks', bookmarkRoutes);
 app.use('/api/news', newsRoutes);
 app.use('/api/reactions', reactionRoutes);
 app.use('/api/gemini', geminiRoutes);
+app.use('/api/feed', feedRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
