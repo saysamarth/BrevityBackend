@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Ingest job: fetch feeds → store new articles → fill missing images → embed within
- * the free-tier budget.
+ * Ingest job: fetch feeds → store new articles → fill missing images → classify →
+ * embed, with the LLM steps kept inside free-tier daily budgets.
  * Runs on a schedule in GitHub Actions (.github/workflows/ingest.yml) or locally:
  *
  *   node jobs/ingest.js            # normal run
@@ -18,6 +18,7 @@ const { upsertRawItems } = require('../src/modules/news/article.store');
 const { embedItems } = require('../src/modules/ingest/embedder');
 const { quotaClock, runAllowance, getUsage, addUsage } = require('../src/modules/ingest/quota');
 const { fillMissingImages } = require('../src/modules/ingest/ogImage');
+const { classifyItems } = require('../src/modules/ingest/classifier');
 
 const HOUR = 3600e3;
 
@@ -31,6 +32,13 @@ function readConfig(env = process.env) {
         embedRpm: num(env.EMBED_RPM, 90),
         embedMaxAgeHours: num(env.EMBED_MAX_AGE_HOURS, 72),
         imageFillPerRun: num(env.IMAGE_FILL_PER_RUN, 150),
+        // Classification: LLM calls (one per batch), not articles.
+        classifyModel: env.CLASSIFY_MODEL || 'gemini-flash-lite-latest',
+        classifyDailyBudget: num(env.CLASSIFY_DAILY_BUDGET, 300),
+        classifyPerRunCap: num(env.CLASSIFY_PER_RUN_CAP, 12),
+        classifyBatchSize: num(env.CLASSIFY_BATCH_SIZE, 25),
+        classifyRpm: num(env.CLASSIFY_RPM, 10),
+        classifyMaxAgeHours: num(env.CLASSIFY_MAX_AGE_HOURS, 48),
     };
 }
 
@@ -73,6 +81,49 @@ async function embedPending({ Article, cfg, now = new Date(), embed = embedItems
     return { usedToday: used + docs.length, allowance, pending, embedded: res.embedded, failed: res.failed, errors: res.errors };
 }
 
+/**
+ * Classify unclassified recent articles, newest first, within today's call budget.
+ * @returns {Promise<object>} summary
+ */
+async function classifyPending({ Article, cfg, now = new Date(), classify = classifyItems, usage = { getUsage, addUsage } }) {
+    const used = await usage.getUsage('classify', { now });
+    const allowance = runAllowance({
+        dailyBudget: cfg.classifyDailyBudget,
+        used,
+        minuteOfDay: quotaClock(now).minuteOfDay,
+        intervalMin: cfg.intervalMin,
+        perRunCap: cfg.classifyPerRunCap,
+    });
+    const filter = {
+        origin: 'ingest',
+        classifiedAt: { $exists: false },
+        publishedAt: { $gte: new Date(now.getTime() - cfg.classifyMaxAgeHours * HOUR) },
+    };
+    const pending = await Article.countDocuments(filter);
+    if (!allowance || !pending) return { usedToday: used, allowance, pending, classified: 0, errors: [] };
+
+    const docs = await Article.find(filter)
+        .sort({ publishedAt: -1, trust: -1 })
+        .limit(allowance * cfg.classifyBatchSize)
+        .select('_id title description lang sourceName')
+        .lean();
+
+    const res = await classify(docs, {
+        model: cfg.classifyModel,
+        batchSize: cfg.classifyBatchSize,
+        maxCalls: allowance,
+        requestsPerMinute: cfg.classifyRpm,
+    });
+    await usage.addUsage('classify', res.calls, { now });
+
+    const ops = docs
+        .map((d, i) => res.results[i] && { updateOne: { filter: { _id: d._id }, update: { $set: { ...res.results[i], classifiedAt: now } } } })
+        .filter(Boolean);
+    if (ops.length) await Article.bulkWrite(ops, { ordered: false });
+
+    return { usedToday: used + res.calls, allowance, pending, classified: ops.length, errors: res.errors };
+}
+
 async function run({ dryRun = false, cfg = readConfig(), log = console.log } = {}) {
     const started = Date.now();
     const now = new Date();
@@ -98,6 +149,7 @@ async function run({ dryRun = false, cfg = readConfig(), log = console.log } = {
             perRunCap: cfg.imageFillPerRun,
             skipSources: configs.filter((c) => c.ogImage === false).map((c) => c.id),
         });
+        summary.classify = await classifyPending({ Article, cfg, now });
         summary.embed = await embedPending({ Article, cfg, now });
     }
 
@@ -116,4 +168,4 @@ if (require.main === module) {
         });
 }
 
-module.exports = { run, embedPending, readConfig };
+module.exports = { run, embedPending, classifyPending, readConfig };

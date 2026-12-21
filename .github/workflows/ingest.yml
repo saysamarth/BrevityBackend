@@ -44,4 +44,7 @@ jobs:
           EMBED_PER_RUN_CAP: ${{ vars.EMBED_PER_RUN_CAP }}
           EMBED_RPM: ${{ vars.EMBED_RPM }}
           IMAGE_FILL_PER_RUN: ${{ vars.IMAGE_FILL_PER_RUN }}
+          CLASSIFY_MODEL: ${{ vars.CLASSIFY_MODEL }}
+          CLASSIFY_DAILY_BUDGET: ${{ vars.CLASSIFY_DAILY_BUDGET }}
+          CLASSIFY_PER_RUN_CAP: ${{ vars.CLASSIFY_PER_RUN_CAP }}
           INGEST_INTERVAL_MIN: 30
