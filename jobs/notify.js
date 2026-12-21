@@ -5,6 +5,7 @@
  */
 const { getPusher } = require('../src/providers/push');
 const { sendBreaking } = require('../src/modules/notify/breaking');
+const { sendDigests } = require('../src/modules/notify/digest');
 
 function notifyModels() {
     return {
@@ -24,6 +25,11 @@ async function runNotifications({ now = new Date(), pusher = getPusher(), m = no
         summary.breaking = await sendBreaking({ now, pusher, m, log });
     } catch (error) {
         summary.breaking = { error: error.message };
+    }
+    try {
+        summary.digest = await sendDigests({ now, pusher, m, log });
+    } catch (error) {
+        summary.digest = { error: error.message };
     }
     return summary;
 }
