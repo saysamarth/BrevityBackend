@@ -21,7 +21,9 @@ async function verifyGoogleToken(idToken) {
             emailVerified: payload['email_verified']
         };
     } catch (error) {
-        throw new Error('Invalid Google token');
+        const err = new Error('Invalid Google token');
+        err.statusCode = 401; // client error: bad/expired token or wrong audience
+        throw err;
     }
 }
 
