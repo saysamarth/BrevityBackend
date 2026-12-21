@@ -13,8 +13,9 @@ const DEFAULT_PAGE_SIZE = 20;
 const LANG_RE = /^[a-z]{2,3}$/;
 
 /**
- * App tab → stored categories. Until LLM classification lands, categories come
- * from the feed's hint in config/sources.json. "general" = everything.
+ * App tab → stored categories. The classifier (src/modules/ingest/classifier.js)
+ * sets category; articles it hasn't reached yet keep the feed's hint from
+ * config/sources.json (national, government, …). "general" = everything.
  */
 const CATEGORY_MAP = {
     general: null,
@@ -25,6 +26,11 @@ const CATEGORY_MAP = {
     entertainment: ['entertainment'],
     health: ['health'],
     world: ['world'],
+    science: ['science'],
+    education: ['education'],
+    environment: ['environment'],
+    crime: ['crime'],
+    lifestyle: ['lifestyle'],
 };
 
 /** Parse and validate query params into a Mongo filter + paging. Throws {status:400}. */
@@ -70,10 +76,14 @@ function toApiArticle(doc) {
         lang: doc.lang,
         category: doc.category || null,
         region: doc.region || null,
+        state: doc.state || null,
+        city: doc.city || null,
+        scope: doc.scope || null,
+        entities: (doc.entities || []).map((e) => e.name),
     };
 }
 
-const FIELDS = '_id title description url urlToImage publishedAt sourceId sourceName author content lang category region';
+const FIELDS = '_id title description url urlToImage publishedAt sourceId sourceName author content lang category region state city scope entities';
 
 /** GET /api/feed/latest?category=&lang=en,hi&page=&pageSize=&requireImage= */
 async function getLatestFeed(req, res, next) {

@@ -55,6 +55,17 @@ const articleSchema = new mongoose.Schema({
     embeddedAt: { type: Date },
     // Set once the og:image fallback has looked at an image-less article.
     imageCheckedAt: { type: Date },
+    // LLM classification (src/modules/ingest/classifier.js). category above is
+    // the feed's hint until this runs, then the classifier's answer.
+    scope: { type: String, enum: ['local', 'national', 'international'] },
+    state: { type: String, trim: true }, // ISO 3166-2:IN, e.g. IN-MH
+    city: { type: String, trim: true },
+    sentiment: { type: String, enum: ['positive', 'neutral', 'negative'] },
+    entities: {
+        type: [{ _id: false, name: { type: String, trim: true }, type: { type: String } }],
+        default: undefined,
+    },
+    classifiedAt: { type: Date },
 });
 
 // Create unique index on URL to prevent duplicate articles
@@ -63,6 +74,9 @@ articleSchema.index({ url: 1 }, { unique: true });
 articleSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 // Latest-feed queries: newest first, filtered by language.
 articleSchema.index({ lang: 1, publishedAt: -1 });
+// Local feed and entity follow (phase 2).
+articleSchema.index({ state: 1, publishedAt: -1 }, { sparse: true });
+articleSchema.index({ 'entities.name': 1, publishedAt: -1 }, { sparse: true });
 
 /** Keep an article forever once a user has bookmarked or reacted to it. */
 articleSchema.statics.pin = function (articleId) {
