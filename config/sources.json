@@ -150,6 +150,76 @@
     "trust": 0.7
   },
   {
+    "id": "thehindu-entertainment",
+    "type": "rss",
+    "name": "The Hindu",
+    "url": "https://www.thehindu.com/entertainment/feeder/default.rss",
+    "lang": "en",
+    "region": "IN",
+    "category": "entertainment",
+    "trust": 0.9
+  },
+  {
+    "id": "indianexpress-entertainment",
+    "type": "rss",
+    "name": "The Indian Express",
+    "url": "https://indianexpress.com/section/entertainment/feed/",
+    "lang": "en",
+    "region": "IN",
+    "category": "entertainment",
+    "trust": 0.85
+  },
+  {
+    "id": "hindustantimes-entertainment",
+    "type": "rss",
+    "name": "Hindustan Times",
+    "url": "https://www.hindustantimes.com/feeds/rss/entertainment/rssfeed.xml",
+    "lang": "en",
+    "region": "IN",
+    "category": "entertainment",
+    "trust": 0.8
+  },
+  {
+    "id": "thehindu-health",
+    "type": "rss",
+    "name": "The Hindu",
+    "url": "https://www.thehindu.com/sci-tech/health/feeder/default.rss",
+    "lang": "en",
+    "region": "IN",
+    "category": "health",
+    "trust": 0.9
+  },
+  {
+    "id": "indianexpress-health",
+    "type": "rss",
+    "name": "The Indian Express",
+    "url": "https://indianexpress.com/section/lifestyle/health/feed/",
+    "lang": "en",
+    "region": "IN",
+    "category": "health",
+    "trust": 0.85
+  },
+  {
+    "id": "indianexpress-politics",
+    "type": "rss",
+    "name": "The Indian Express",
+    "url": "https://indianexpress.com/section/political-pulse/feed/",
+    "lang": "en",
+    "region": "IN",
+    "category": "politics",
+    "trust": 0.85
+  },
+  {
+    "id": "thehindu-international",
+    "type": "rss",
+    "name": "The Hindu",
+    "url": "https://www.thehindu.com/news/international/feeder/default.rss",
+    "lang": "en",
+    "region": "IN",
+    "category": "world",
+    "trust": 0.9
+  },
+  {
     "id": "pib-en",
     "type": "rss",
     "name": "Press Information Bureau",
@@ -158,7 +228,9 @@
     "region": "IN",
     "category": "government",
     "trust": 0.95,
-    "userAgent": "browser"
+    "userAgent": "browser",
+    "enabled": false,
+    "note": "Lang=1 currently serves the same Hindi feed as pib-hi (Dec 2026)"
   },
   {
     "id": "pib-hi",
