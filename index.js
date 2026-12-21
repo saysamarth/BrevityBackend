@@ -118,6 +118,11 @@ app.get('/auth/verify-email', verifyEmail);
 // Shared article links: web page with link-preview tags (opens the app via App Links).
 app.get('/n/:id', getSharePage);
 
+// App Links / Universal Links association files.
+const { assetLinksHandler, aasaHandler } = require('./src/modules/share/wellKnown');
+app.get('/.well-known/assetlinks.json', assetLinksHandler);
+app.get('/.well-known/apple-app-site-association', aasaHandler);
+
 // Error handling middleware (must be last)
 app.use(errorHandler);
 
