@@ -9,6 +9,7 @@ router.post('/devices', auth, c.registerDevice);
 router.delete('/devices', auth, c.unregisterDevice);
 router.get('/notifications/settings', auth, c.getSettings);
 router.put('/notifications/settings', auth, c.putSettings);
+router.post('/notifications/test', auth, c.sendTest);
 router.post('/notifications/:id/opened', auth, c.markOpened);
 
 module.exports = router;

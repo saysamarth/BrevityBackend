@@ -3,6 +3,10 @@ const Settings = require('./settings.model');
 const Notification = require('./notification.model');
 const { validateSettings, withDefaults } = require('./settings');
 const mongoose = require('mongoose');
+const { sendToUser } = require('./notify.service');
+const { getPusher } = require('../../providers/push');
+
+const TEST_PER_DAY = 3;
 
 const MAX_TOKEN = 4096;
 const PLATFORMS = ['android', 'ios', 'web'];
@@ -97,4 +101,28 @@ async function markOpened(req, res, next) {
     }
 }
 
-module.exports = { registerDevice, unregisterDevice, getSettings, putSettings, markOpened };
+/** POST /api/notifications/test: push a sample notification to the caller's devices. */
+async function sendTest(req, res, next) {
+    const pusher = getPusher();
+    if (!pusher.enabled) return res.status(503).json({ success: false, message: 'Push notifications are not configured on the server' });
+    try {
+        const recent = await Notification.countDocuments({ userId: req.user._id, type: 'test', sentAt: { $gte: new Date(Date.now() - 24 * 3600e3) } });
+        if (recent >= TEST_PER_DAY) return res.status(429).json({ success: false, message: 'Test limit reached for today' });
+        const out = await sendToUser({
+            userId: req.user._id,
+            type: 'test',
+            title: 'BlyFt notifications are on',
+            body: 'This is what breaking news and your daily briefing will look like.',
+            data: { route: 'home' },
+            ignoreQuietHours: true,
+            pusher,
+        });
+        if (out.status === 'no_device') return res.status(404).json({ success: false, message: 'No registered device' });
+        if (out.status !== 'sent') return res.status(502).json({ success: false, message: 'Could not deliver', data: out });
+        return res.json({ success: true, data: out });
+    } catch (error) {
+        return next(error);
+    }
+}
+
+module.exports = { registerDevice, unregisterDevice, getSettings, putSettings, markOpened, sendTest };
