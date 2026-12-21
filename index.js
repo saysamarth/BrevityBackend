@@ -41,7 +41,9 @@ app.set('trust proxy', 1);
 
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 100, // limit each IP to 100 requests per windowMs
+    // Per IP. 100 was too low once the app pages feeds, batches events every
+    // ~20s and streams chat; mobile carriers also put many users behind one IP.
+    max: Number(process.env.RATE_LIMIT_PER_15MIN) || 300,
     message: {
         success: false,
         message: 'Too many requests from this IP, please try again later.'
