@@ -15,6 +15,8 @@ const eventSchema = new mongoose.Schema(
     { versionKey: false, collection: 'events' },
 );
 eventSchema.index({ userId: 1, at: -1 });
+// Story-update alerts look up who engaged with a story's articles.
+eventSchema.index({ articleId: 1, at: -1 });
 eventSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 module.exports = mongoose.models.Event || mongoose.model('Event', eventSchema);
