@@ -1,0 +1,350 @@
+[
+  {
+    "id": "thehindu-national",
+    "type": "rss",
+    "name": "The Hindu",
+    "url": "https://www.thehindu.com/news/national/feeder/default.rss",
+    "lang": "en",
+    "region": "IN",
+    "category": "national",
+    "trust": 0.9
+  },
+  {
+    "id": "thehindu-business",
+    "type": "rss",
+    "name": "The Hindu",
+    "url": "https://www.thehindu.com/business/feeder/default.rss",
+    "lang": "en",
+    "region": "IN",
+    "category": "business",
+    "trust": 0.9
+  },
+  {
+    "id": "thehindu-sport",
+    "type": "rss",
+    "name": "The Hindu",
+    "url": "https://www.thehindu.com/sport/feeder/default.rss",
+    "lang": "en",
+    "region": "IN",
+    "category": "sports",
+    "trust": 0.9
+  },
+  {
+    "id": "thehindu-tech",
+    "type": "rss",
+    "name": "The Hindu",
+    "url": "https://www.thehindu.com/sci-tech/technology/feeder/default.rss",
+    "lang": "en",
+    "region": "IN",
+    "category": "technology",
+    "trust": 0.9
+  },
+  {
+    "id": "indianexpress-india",
+    "type": "rss",
+    "name": "The Indian Express",
+    "url": "https://indianexpress.com/section/india/feed/",
+    "lang": "en",
+    "region": "IN",
+    "category": "national",
+    "trust": 0.85
+  },
+  {
+    "id": "indianexpress-tech",
+    "type": "rss",
+    "name": "The Indian Express",
+    "url": "https://indianexpress.com/section/technology/feed/",
+    "lang": "en",
+    "region": "IN",
+    "category": "technology",
+    "trust": 0.85
+  },
+  {
+    "id": "ndtv-top",
+    "type": "rss",
+    "name": "NDTV",
+    "url": "https://feeds.feedburner.com/ndtvnews-top-stories",
+    "lang": "en",
+    "region": "IN",
+    "category": "general",
+    "trust": 0.8
+  },
+  {
+    "id": "ndtv-sports",
+    "type": "rss",
+    "name": "NDTV Sports",
+    "url": "https://feeds.feedburner.com/ndtvsports-latest",
+    "lang": "en",
+    "region": "IN",
+    "category": "sports",
+    "trust": 0.8
+  },
+  {
+    "id": "hindustantimes-india",
+    "type": "rss",
+    "name": "Hindustan Times",
+    "url": "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml",
+    "lang": "en",
+    "region": "IN",
+    "category": "national",
+    "trust": 0.8
+  },
+  {
+    "id": "toi-top",
+    "type": "rss",
+    "name": "The Times of India",
+    "url": "https://timesofindia.indiatimes.com/rssfeedstopstories.cms",
+    "lang": "en",
+    "region": "IN",
+    "category": "general",
+    "trust": 0.75
+  },
+  {
+    "id": "livemint-news",
+    "type": "rss",
+    "name": "Mint",
+    "url": "https://www.livemint.com/rss/news",
+    "lang": "en",
+    "region": "IN",
+    "category": "business",
+    "trust": 0.85
+  },
+  {
+    "id": "et-top",
+    "type": "rss",
+    "name": "The Economic Times",
+    "url": "https://economictimes.indiatimes.com/rssfeedstopstories.cms",
+    "lang": "en",
+    "region": "IN",
+    "category": "business",
+    "trust": 0.8
+  },
+  {
+    "id": "businessline",
+    "type": "rss",
+    "name": "BusinessLine",
+    "url": "https://www.thehindubusinessline.com/feeder/default.rss",
+    "lang": "en",
+    "region": "IN",
+    "category": "business",
+    "trust": 0.85
+  },
+  {
+    "id": "espncricinfo",
+    "type": "rss",
+    "name": "ESPNcricinfo",
+    "url": "https://www.espncricinfo.com/rss/content/story/feeds/0.xml",
+    "lang": "en",
+    "region": "IN",
+    "category": "sports",
+    "trust": 0.85
+  },
+  {
+    "id": "gadgets360",
+    "type": "rss",
+    "name": "Gadgets 360",
+    "url": "https://feeds.feedburner.com/gadgets360-latest",
+    "lang": "en",
+    "region": "IN",
+    "category": "technology",
+    "trust": 0.7
+  },
+  {
+    "id": "pib-en",
+    "type": "rss",
+    "name": "Press Information Bureau",
+    "url": "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3",
+    "lang": "en",
+    "region": "IN",
+    "category": "government",
+    "trust": 0.95,
+    "userAgent": "browser"
+  },
+  {
+    "id": "pib-hi",
+    "type": "rss",
+    "name": "पत्र सूचना कार्यालय (PIB)",
+    "url": "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=2&Regid=3",
+    "lang": "hi",
+    "region": "IN",
+    "category": "government",
+    "trust": 0.95,
+    "userAgent": "browser"
+  },
+  {
+    "id": "bbc-hindi",
+    "type": "rss",
+    "name": "BBC Hindi",
+    "url": "https://feeds.bbci.co.uk/hindi/rss.xml",
+    "lang": "hi",
+    "region": "IN",
+    "category": "general",
+    "trust": 0.9
+  },
+  {
+    "id": "amarujala-breaking",
+    "type": "rss",
+    "name": "Amar Ujala",
+    "url": "https://www.amarujala.com/rss/breaking-news.xml",
+    "lang": "hi",
+    "region": "IN",
+    "category": "general",
+    "trust": 0.7
+  },
+  {
+    "id": "bhaskar-national",
+    "type": "rss",
+    "name": "Dainik Bhaskar",
+    "url": "https://www.bhaskar.com/rss-v1--category-1061.xml",
+    "lang": "hi",
+    "region": "IN",
+    "category": "national",
+    "trust": 0.7
+  },
+  {
+    "id": "bbc-marathi",
+    "type": "rss",
+    "name": "BBC Marathi",
+    "url": "https://feeds.bbci.co.uk/marathi/rss.xml",
+    "lang": "mr",
+    "region": "IN-MH",
+    "category": "general",
+    "trust": 0.9
+  },
+  {
+    "id": "oneindia-marathi",
+    "type": "rss",
+    "name": "Oneindia Marathi",
+    "url": "https://marathi.oneindia.com/rss/marathi-news-fb.xml",
+    "lang": "mr",
+    "region": "IN-MH",
+    "category": "general",
+    "trust": 0.55,
+    "enabled": false,
+    "note": "Cloudflare challenge blocks automated fetches (Dec 2026)"
+  },
+  {
+    "id": "bbc-bengali",
+    "type": "rss",
+    "name": "BBC Bangla",
+    "url": "https://feeds.bbci.co.uk/bengali/rss.xml",
+    "lang": "bn",
+    "region": "BD",
+    "category": "general",
+    "trust": 0.9
+  },
+  {
+    "id": "oneindia-bengali",
+    "type": "rss",
+    "name": "Oneindia Bengali",
+    "url": "https://bengali.oneindia.com/rss/bengali-news-fb.xml",
+    "lang": "bn",
+    "region": "IN-WB",
+    "category": "general",
+    "trust": 0.55,
+    "enabled": false,
+    "note": "Cloudflare challenge blocks automated fetches (Dec 2026)"
+  },
+  {
+    "id": "bbc-tamil",
+    "type": "rss",
+    "name": "BBC Tamil",
+    "url": "https://feeds.bbci.co.uk/tamil/rss.xml",
+    "lang": "ta",
+    "region": "IN-TN",
+    "category": "general",
+    "trust": 0.9
+  },
+  {
+    "id": "oneindia-tamil",
+    "type": "rss",
+    "name": "Oneindia Tamil",
+    "url": "https://tamil.oneindia.com/rss/tamil-news-fb.xml",
+    "lang": "ta",
+    "region": "IN-TN",
+    "category": "general",
+    "trust": 0.55
+  },
+  {
+    "id": "bbc-telugu",
+    "type": "rss",
+    "name": "BBC Telugu",
+    "url": "https://feeds.bbci.co.uk/telugu/rss.xml",
+    "lang": "te",
+    "region": "IN",
+    "category": "general",
+    "trust": 0.9
+  },
+  {
+    "id": "oneindia-telugu",
+    "type": "rss",
+    "name": "Oneindia Telugu",
+    "url": "https://telugu.oneindia.com/rss/telugu-news-fb.xml",
+    "lang": "te",
+    "region": "IN",
+    "category": "general",
+    "trust": 0.55
+  },
+  {
+    "id": "oneindia-kannada",
+    "type": "rss",
+    "name": "Oneindia Kannada",
+    "url": "https://kannada.oneindia.com/rss/kannada-news-fb.xml",
+    "lang": "kn",
+    "region": "IN-KA",
+    "category": "general",
+    "trust": 0.55
+  },
+  {
+    "id": "mathrubhumi",
+    "type": "rss",
+    "name": "Mathrubhumi",
+    "url": "https://www.mathrubhumi.com/rss",
+    "lang": "ml",
+    "region": "IN-KL",
+    "category": "general",
+    "trust": 0.8
+  },
+  {
+    "id": "oneindia-malayalam",
+    "type": "rss",
+    "name": "Oneindia Malayalam",
+    "url": "https://malayalam.oneindia.com/rss/malayalam-news-fb.xml",
+    "lang": "ml",
+    "region": "IN-KL",
+    "category": "general",
+    "trust": 0.55
+  },
+  {
+    "id": "bbc-gujarati",
+    "type": "rss",
+    "name": "BBC Gujarati",
+    "url": "https://feeds.bbci.co.uk/gujarati/rss.xml",
+    "lang": "gu",
+    "region": "IN-GJ",
+    "category": "general",
+    "trust": 0.9
+  },
+  {
+    "id": "oneindia-gujarati",
+    "type": "rss",
+    "name": "Oneindia Gujarati",
+    "url": "https://gujarati.oneindia.com/rss/gujarati-news-fb.xml",
+    "lang": "gu",
+    "region": "IN-GJ",
+    "category": "general",
+    "trust": 0.55,
+    "enabled": false,
+    "note": "Cloudflare challenge blocks automated fetches (Dec 2026)"
+  },
+  {
+    "id": "bbc-punjabi",
+    "type": "rss",
+    "name": "BBC Punjabi",
+    "url": "https://feeds.bbci.co.uk/punjabi/rss.xml",
+    "lang": "pa",
+    "region": "IN-PB",
+    "category": "general",
+    "trust": 0.9
+  }
+]

@@ -114,3 +114,33 @@ test('createSources + fetchAll: skips disabled, isolates failing feeds', async (
 
     assert.throws(() => createSources([{ ...CFG, type: 'carrier-pigeon' }]), /Unknown source type/);
 });
+
+test('rss: userAgent presets resolve, literal strings pass through', () => {
+    const { resolveUserAgent, USER_AGENTS } = require('../providers/sources/rss');
+    assert.equal(resolveUserAgent(), USER_AGENTS.bot);
+    assert.equal(resolveUserAgent('browser'), USER_AGENTS.browser);
+    assert.equal(resolveUserAgent('MyAgent/2.0'), 'MyAgent/2.0');
+});
+
+test('config: validateSourceConfigs reports every problem', () => {
+    const { validateSourceConfigs } = require('../providers/sources');
+    const problems = validateSourceConfigs([
+        { id: 'ok', name: 'OK', url: 'https://ok', lang: 'en' },
+        { id: 'ok', name: 'Dup', url: 'https://dup', lang: 'en' },
+        { id: 'Bad_Id', name: 'X', url: 'http://insecure', lang: 'English', trust: 2, type: 'fax' },
+        { name: 'No id' },
+    ]);
+    const text = problems.join('\n');
+    for (const expected of ['duplicate id', 'kebab-case', 'must be https', 'ISO 639', 'trust must be', 'unknown type', 'missing "id"', 'missing "url"']) {
+        assert.match(text, new RegExp(expected));
+    }
+    assert.deepEqual(validateSourceConfigs([{ id: 'ok', name: 'OK', url: 'https://ok', lang: 'en' }]), []);
+});
+
+test('config: shipped config/sources.json is valid and multilingual', () => {
+    const { loadSourceConfigs, createSources } = require('../providers/sources');
+    const configs = loadSourceConfigs();
+    const langs = new Set(configs.map((c) => c.lang));
+    for (const l of ['en', 'hi', 'mr', 'bn', 'ta', 'te', 'kn', 'ml', 'gu', 'pa']) assert.ok(langs.has(l), `missing ${l}`);
+    assert.equal(createSources(configs).length, configs.filter((c) => c.enabled !== false).length);
+});
