@@ -10,7 +10,8 @@ const {
     resetPassword,
     verifyEmail,
     resendVerification,
-    googleAuth
+    googleAuth,
+    refresh
 } = require('../controllers/auth');
 
 const router = express.Router();
@@ -28,6 +29,7 @@ router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
 
 router.post('/logout', authMiddleware, logout);
+router.post('/refresh', refresh);
 router.get('/me', authMiddlewareAllowUnverified, getCurrentUser);
 
 module.exports = router;
