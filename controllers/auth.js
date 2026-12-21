@@ -475,11 +475,12 @@ const googleAuth = async (req, res) => {
         });
 
     } catch (error) {
+        const status = error.statusCode || 500;
         console.error('Google authentication error:', error);
-        res.status(500).json({
+        res.status(status).json({
             success: false,
             message: 'Google authentication failed',
-            error: error.message
+            error: status === 500 ? 'Internal server error' : error.message
         });
     }
 };
