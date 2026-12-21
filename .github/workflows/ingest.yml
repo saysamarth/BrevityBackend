@@ -36,6 +36,8 @@ jobs:
         env:
           MONGODB_URI: ${{ secrets.MONGODB_URI }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # Optional: push notifications stay off until this secret exists.
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           # Optional tuning via repository variables (Settings → Variables).
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
           EMBEDDING_MODEL: ${{ vars.EMBEDDING_MODEL }}
@@ -47,4 +49,7 @@ jobs:
           CLASSIFY_MODEL: ${{ vars.CLASSIFY_MODEL }}
           CLASSIFY_DAILY_BUDGET: ${{ vars.CLASSIFY_DAILY_BUDGET }}
           CLASSIFY_PER_RUN_CAP: ${{ vars.CLASSIFY_PER_RUN_CAP }}
+          BREAKING_MIN_SOURCES: ${{ vars.BREAKING_MIN_SOURCES }}
+          BREAKING_MIN_VELOCITY: ${{ vars.BREAKING_MIN_VELOCITY }}
+          BREAKING_PER_DAY: ${{ vars.BREAKING_PER_DAY }}
           INGEST_INTERVAL_MIN: 30

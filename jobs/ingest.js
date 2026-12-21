@@ -163,6 +163,8 @@ async function run({ dryRun = false, cfg = readConfig(), log = console.log } = {
             sameLangThreshold: cfg.clusterSameLang,
             crossLangThreshold: cfg.clusterCrossLang,
         });
+        // Push notifications need fresh stories, so they run last. No-op without FCM credentials.
+        summary.notify = await require('./notify').runNotifications({ now, log });
     }
 
     summary.ms = Date.now() - started;
