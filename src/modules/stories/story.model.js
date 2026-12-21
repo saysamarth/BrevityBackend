@@ -20,6 +20,7 @@ const storySchema = new mongoose.Schema(
         // Distinct publishers per hour over the last VELOCITY_WINDOW_H at recompute time.
         velocity: { type: Number, default: 0 },
         updatedAt: { type: Date },
+        breakingAt: { type: Date }, // set once when a breaking-news push went out
         expiresAt: { type: Date }, // TTL, pushed forward while the story is active
     },
     { versionKey: false, collection: 'stories' },
