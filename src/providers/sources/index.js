@@ -43,6 +43,7 @@ function validateSourceConfigs(configs) {
         if (c?.lang && !LANG_RE.test(c.lang)) problems.push(`${at}: lang must be ISO 639 code`);
         if (c?.type && !FACTORIES[c.type]) problems.push(`${at}: unknown type "${c.type}"`);
         if (c?.trust !== undefined && !(c.trust >= 0 && c.trust <= 1)) problems.push(`${at}: trust must be 0..1`);
+        if (c?.ogImage !== undefined && typeof c.ogImage !== 'boolean') problems.push(`${at}: ogImage must be true/false`);
     });
     return problems;
 }

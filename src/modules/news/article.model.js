@@ -53,6 +53,8 @@ const articleSchema = new mongoose.Schema({
     // undefined (not []) so { embedding: { $exists: false } } finds pending work.
     embedding: { type: [Number], select: false, default: undefined },
     embeddedAt: { type: Date },
+    // Set once the og:image fallback has looked at an image-less article.
+    imageCheckedAt: { type: Date },
 });
 
 // Create unique index on URL to prevent duplicate articles

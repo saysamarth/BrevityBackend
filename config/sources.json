@@ -256,7 +256,9 @@
     "region": "IN",
     "category": "government",
     "trust": 0.95,
-    "userAgent": "browser"
+    "userAgent": "browser",
+    "ogImage": false,
+    "note": "Release pages are slow iframes with no og:image"
   },
   {
     "id": "bbc-hindi",

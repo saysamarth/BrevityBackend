@@ -43,4 +43,5 @@ jobs:
           EMBED_DAILY_BUDGET: ${{ vars.EMBED_DAILY_BUDGET }}
           EMBED_PER_RUN_CAP: ${{ vars.EMBED_PER_RUN_CAP }}
           EMBED_RPM: ${{ vars.EMBED_RPM }}
+          IMAGE_FILL_PER_RUN: ${{ vars.IMAGE_FILL_PER_RUN }}
           INGEST_INTERVAL_MIN: 30
