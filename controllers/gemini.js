@@ -1,7 +1,9 @@
 const axios = require('axios');
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_MODEL = 'gemini-2.0-flash-exp';
+// Model is configurable so retired models can be swapped without a code change.
+// `gemini-flash-latest` is Google's alias that tracks the current Flash model.
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
 const GEMINI_BASE_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 // Rate limiting store (in production, consider using Redis)
@@ -86,11 +88,13 @@ const generateContent = async (req, res) => {
         };
 
         const response = await axios.post(
-            `${GEMINI_BASE_URL}?key=${GEMINI_API_KEY}`,
+            GEMINI_BASE_URL,
             payload,
             {
                 headers: {
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    // Header instead of query string so the key never lands in URL logs
+                    'x-goog-api-key': GEMINI_API_KEY
                 },
                 timeout: 30000 // 30 seconds
             }
