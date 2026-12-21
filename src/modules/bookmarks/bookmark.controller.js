@@ -1,4 +1,5 @@
 const Article = require('../news/article.model');
+const { trackServerEvent } = require('../personalization/profile.service');
 const User = require('../users/user.model');
 
 const getBookmarks = async (req, res) => {
@@ -64,6 +65,7 @@ const toggleBookmark = async (req, res) => {
         } else {
             await user.addBookmark(article._id);
             await Article.pin(article._id);
+            await trackServerEvent(user._id, article._id, 'bookmark');
             
             res.status(201).json({
                 message: "Bookmark added",

@@ -13,6 +13,7 @@ const newsRoutes = require('./src/modules/news/news.routes');
 const reactionRoutes = require('./src/modules/reactions/reaction.routes');
 const geminiRoutes = require('./src/modules/chat/gemini.routes');
 const feedRoutes = require('./src/modules/feed/feed.routes');
+const personalizationRoutes = require('./src/modules/personalization/personalization.routes');
 const passport = require('passport');
 const { connectToDB } = require('./src/config/db');
 
@@ -78,6 +79,7 @@ app.use('/api/news', newsRoutes);
 app.use('/api/reactions', reactionRoutes);
 app.use('/api/gemini', geminiRoutes);
 app.use('/api/feed', feedRoutes);
+app.use('/api', personalizationRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
