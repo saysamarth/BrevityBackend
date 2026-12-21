@@ -4,6 +4,7 @@
  * Every provider implements the same interface:
  *   generate({ prompt | messages, system, model, schema, thinkingBudget, maxTokens, temperature })
  *     -> { text, model, truncated, json? }
+ *   stream({ same options }) -> async iterator of text chunks
  *   embed(texts[], { taskType }) -> number[][]
  *
  * Pick one with LLM_PROVIDER (default "gemini"). To add Claude/OpenAI later,

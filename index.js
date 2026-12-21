@@ -15,6 +15,7 @@ const geminiRoutes = require('./src/modules/chat/gemini.routes');
 const feedRoutes = require('./src/modules/feed/feed.routes');
 const personalizationRoutes = require('./src/modules/personalization/personalization.routes');
 const storyRoutes = require('./src/modules/stories/story.routes');
+const chatRoutes = require('./src/modules/chat/chat.routes');
 const passport = require('passport');
 const { connectToDB } = require('./src/config/db');
 
@@ -30,7 +31,10 @@ const app = express();
 app.use(helmet({
     contentSecurityPolicy: false, // Disable CSP for Vercel
 }));
-app.use(compression());
+// Never compress Server-Sent Events: compression buffers, which defeats streaming.
+app.use(compression({
+    filter: (req, res) => !String(res.getHeader('Content-Type') || '').includes('text/event-stream') && compression.filter(req, res),
+}));
 
 // Rate limiting
 app.set('trust proxy', 1);
@@ -81,6 +85,7 @@ app.use('/api/reactions', reactionRoutes);
 app.use('/api/gemini', geminiRoutes);
 app.use('/api/feed', feedRoutes);
 app.use('/api/stories', storyRoutes);
+app.use('/api/chat', chatRoutes);
 app.use('/api', personalizationRoutes);
 
 // Health check

@@ -60,6 +60,21 @@ function buildGeneratePayload({ prompt, messages, system, schema, thinkingBudget
     return payload;
 }
 
+/** With responseType 'stream', an HTTP error's body is a stream: read it so the error message survives. */
+async function withStreamedErrorBody(error) {
+    const body = error.response?.data;
+    if (body && typeof body.on === 'function') {
+        let text = '';
+        try {
+            for await (const c of body) text += c.toString('utf8');
+            error.response.data = JSON.parse(text);
+        } catch {
+            error.response.data = { error: { message: text.slice(0, 300) } };
+        }
+    }
+    return error;
+}
+
 /**
  * Gemini implementation of the LLMProvider interface.
  *
@@ -139,6 +154,69 @@ function createGeminiProvider({
             } catch (error) {
                 throw toLLMError(error);
             }
+        },
+
+        /**
+         * Stream generated text as it is produced (Gemini streamGenerateContent, SSE).
+         * Same request options as generate(). Yields text chunks; the returned
+         * iterator's final value is { model, truncated }.
+         * @returns {AsyncGenerator<string, {model:string, truncated:boolean}>}
+         */
+        async *stream({
+            prompt, messages, system, model: callModel,
+            thinkingBudget = defaultThinkingBudget, maxTokens = 4096, temperature = 0.7, timeoutMs = 60000, signal,
+        } = {}) {
+            const useModel = callModel || model;
+            const payload = buildGeneratePayload({ prompt, messages, system, thinkingBudget, maxTokens, temperature });
+            const post = (body) => http.post(`${BASE_URL}/${useModel}:streamGenerateContent?alt=sse`, body, {
+                headers, timeout: timeoutMs, responseType: 'stream', signal,
+            });
+            let res;
+            try {
+                try {
+                    res = await post(payload);
+                } catch (error) {
+                    if (error.response?.status !== 400 || !payload.generationConfig.thinkingConfig) throw error;
+                    delete payload.generationConfig.thinkingConfig;
+                    res = await post(payload);
+                }
+            } catch (error) {
+                throw toLLMError(await withStreamedErrorBody(error));
+            }
+
+            let buffer = '';
+            let modelVersion = useModel;
+            let truncated = false;
+            let any = false;
+            try {
+                for await (const chunk of res.data) {
+                    buffer += chunk.toString('utf8');
+                    let nl;
+                    while ((nl = buffer.indexOf('\n')) >= 0) {
+                        const line = buffer.slice(0, nl).trim();
+                        buffer = buffer.slice(nl + 1);
+                        if (!line.startsWith('data:')) continue;
+                        let data;
+                        try {
+                            data = JSON.parse(line.slice(5).trim());
+                        } catch {
+                            continue;
+                        }
+                        if (data.modelVersion) modelVersion = data.modelVersion;
+                        const cand = data.candidates?.[0];
+                        if (cand?.finishReason === 'MAX_TOKENS') truncated = true;
+                        const text = (cand?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
+                        if (text) {
+                            any = true;
+                            yield text;
+                        }
+                    }
+                }
+            } catch (error) {
+                throw toLLMError(error);
+            }
+            if (!any) throw new LLMError('Empty response from LLM', { code: 'empty', status: 502, provider: 'gemini' });
+            return { model: modelVersion, truncated };
         },
 
         /**
