@@ -27,7 +27,7 @@ test('generate: sends prompt, key header and returns text + model', async () => 
 
     const out = await llm.generate({ prompt: 'hi', system: 'be brief' });
 
-    assert.deepEqual(out, { text: 'hello', model: 'gemini-x' });
+    assert.deepEqual(out, { text: 'hello', model: 'gemini-x', truncated: false });
     assert.match(http.calls[0].url, /\/m1:generateContent$/);
     assert.equal(http.calls[0].opts.headers['x-goog-api-key'], 'k');
     assert.equal(http.calls[0].body.contents[0].parts[0].text, 'hi');
@@ -104,4 +104,46 @@ test('createLLM: picks provider from env and validates config', () => {
 
     assert.throws(() => createLLM({ LLM_PROVIDER: 'nope', GEMINI_API_KEY: 'k' }), /Unknown LLM_PROVIDER/);
     assert.throws(() => createLLM({}), /GEMINI_API_KEY is not set/);
+});
+
+test('generate: per-call model override, no thinking config by default, truncation flag', async () => {
+    const http = fakeHttp(() => ({
+        data: { candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: 'plan', thought: true }, { text: 'answer' }] } }] },
+    }));
+    const llm = createGeminiProvider({ apiKey: 'k', model: 'default-m', http });
+
+    const out = await llm.generate({ prompt: 'x', model: 'lite-m' });
+
+    assert.match(http.calls[0].url, /\/lite-m:generateContent$/);
+    assert.equal(http.calls[0].body.generationConfig.thinkingConfig, undefined);
+    assert.equal(http.calls[0].body.generationConfig.maxOutputTokens, 4096);
+    assert.equal(out.text, 'answer', 'thought parts are not part of the answer');
+    assert.equal(out.truncated, true);
+});
+
+test('generate: schema requests JSON and parses it; bad JSON is an LLMError', async () => {
+    const schema = { type: 'OBJECT', properties: { a: { type: 'INTEGER' } } };
+    const ok = fakeHttp(() => ({ data: { candidates: [{ content: { parts: [{ text: '{"a":1}' }] } }] } }));
+    const out = await createGeminiProvider({ apiKey: 'k', http: ok }).generate({ prompt: 'x', schema });
+    assert.deepEqual(out.json, { a: 1 });
+    assert.equal(ok.calls[0].body.generationConfig.responseMimeType, 'application/json');
+    assert.deepEqual(ok.calls[0].body.generationConfig.responseSchema, schema);
+
+    const bad = fakeHttp(() => ({ data: { candidates: [{ content: { parts: [{ text: '{"a":' }] } }] } }));
+    await assert.rejects(createGeminiProvider({ apiKey: 'k', http: bad }).generate({ prompt: 'x', schema }), { name: 'LLMError', code: 'empty' });
+});
+
+
+test('generate: a model that rejects the thinking budget is retried once without it', async () => {
+    const http = fakeHttp((url, body) => {
+        if (body.generationConfig.thinkingConfig) throw httpError(400, 'Request contains an invalid argument.');
+        return { data: { candidates: [{ content: { parts: [{ text: 'ok' }] } }] } };
+    });
+    const out = await createGeminiProvider({ apiKey: 'k', http, thinkingBudget: 0 }).generate({ prompt: 'x' });
+    assert.equal(out.text, 'ok');
+    assert.equal(http.calls.length, 2);
+
+    const always400 = fakeHttp(() => { throw httpError(400); });
+    await assert.rejects(createGeminiProvider({ apiKey: 'k', http: always400 }).generate({ prompt: 'x' }), { code: 'bad_request' });
+    assert.equal(always400.calls.length, 1, 'no retry when no thinking budget was sent');
 });

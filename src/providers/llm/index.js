@@ -2,7 +2,8 @@
  * LLM provider factory.
  *
  * Every provider implements the same interface:
- *   generate({ prompt | messages, system, maxTokens, temperature }) -> { text, model }
+ *   generate({ prompt | messages, system, model, schema, thinkingBudget, maxTokens, temperature })
+ *     -> { text, model, truncated, json? }
  *   embed(texts[], { taskType }) -> number[][]
  *
  * Pick one with LLM_PROVIDER (default "gemini"). To add Claude/OpenAI later,
@@ -18,6 +19,7 @@ const FACTORIES = {
             model: env.GEMINI_MODEL || 'gemini-flash-latest',
             embeddingModel: env.EMBEDDING_MODEL || 'gemini-embedding-001',
             embeddingDims: Number(env.EMBEDDING_DIMS) || 768,
+            thinkingBudget: env.GEMINI_THINKING_BUDGET ? Number(env.GEMINI_THINKING_BUDGET) : undefined,
         }),
 };
 
