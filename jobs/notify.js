@@ -6,6 +6,7 @@
 const { getPusher } = require('../src/providers/push');
 const { sendBreaking } = require('../src/modules/notify/breaking');
 const { sendDigests } = require('../src/modules/notify/digest');
+const { sendStoryUpdates } = require('../src/modules/notify/storyUpdates');
 
 function notifyModels() {
     return {
@@ -15,6 +16,7 @@ function notifyModels() {
         Profile: require('../src/modules/personalization/profile.model'),
         Settings: require('../src/modules/notify/settings.model'),
         Notification: require('../src/modules/notify/notification.model'),
+        Event: require('../src/modules/personalization/event.model'),
     };
 }
 
@@ -30,6 +32,11 @@ async function runNotifications({ now = new Date(), pusher = getPusher(), m = no
         summary.digest = await sendDigests({ now, pusher, m, log });
     } catch (error) {
         summary.digest = { error: error.message };
+    }
+    try {
+        summary.storyUpdates = await sendStoryUpdates({ now, pusher, m, log });
+    } catch (error) {
+        summary.storyUpdates = { error: error.message };
     }
     return summary;
 }
