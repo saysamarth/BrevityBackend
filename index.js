@@ -16,6 +16,7 @@ const feedRoutes = require('./src/modules/feed/feed.routes');
 const personalizationRoutes = require('./src/modules/personalization/personalization.routes');
 const storyRoutes = require('./src/modules/stories/story.routes');
 const chatRoutes = require('./src/modules/chat/chat.routes');
+const notifyRoutes = require('./src/modules/notify/notify.routes');
 const passport = require('passport');
 const { connectToDB } = require('./src/config/db');
 
@@ -89,6 +90,7 @@ app.use('/api/feed', feedRoutes);
 app.use('/api/stories', storyRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api', personalizationRoutes);
+app.use('/api', notifyRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
