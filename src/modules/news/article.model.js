@@ -66,6 +66,8 @@ const articleSchema = new mongoose.Schema({
         default: undefined,
     },
     classifiedAt: { type: Date },
+    // Story cluster (src/modules/stories/clusterer.js); set after embedding.
+    storyId: { type: mongoose.Schema.Types.ObjectId, ref: 'Story' },
 });
 
 // Create unique index on URL to prevent duplicate articles
@@ -77,6 +79,7 @@ articleSchema.index({ lang: 1, publishedAt: -1 });
 // Local feed and entity follow (phase 2).
 articleSchema.index({ state: 1, publishedAt: -1 }, { sparse: true });
 articleSchema.index({ 'entities.name': 1, publishedAt: -1 }, { sparse: true });
+articleSchema.index({ storyId: 1 }, { sparse: true });
 
 /** Keep an article forever once a user has bookmarked or reacted to it. */
 articleSchema.statics.pin = function (articleId) {

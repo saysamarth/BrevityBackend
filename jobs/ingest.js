@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Ingest job: fetch feeds → store new articles → fill missing images → classify →
- * embed, with the LLM steps kept inside free-tier daily budgets.
+ * embed → cluster into stories, with the LLM steps kept inside free-tier daily budgets.
  * Runs on a schedule in GitHub Actions (.github/workflows/ingest.yml) or locally:
  *
  *   node jobs/ingest.js            # normal run
@@ -19,6 +19,7 @@ const { embedItems } = require('../src/modules/ingest/embedder');
 const { quotaClock, runAllowance, getUsage, addUsage } = require('../src/modules/ingest/quota');
 const { fillMissingImages } = require('../src/modules/ingest/ogImage');
 const { classifyItems } = require('../src/modules/ingest/classifier');
+const { clusterPending } = require('../src/modules/stories/clusterer');
 
 const HOUR = 3600e3;
 
@@ -39,6 +40,10 @@ function readConfig(env = process.env) {
         classifyBatchSize: num(env.CLASSIFY_BATCH_SIZE, 25),
         classifyRpm: num(env.CLASSIFY_RPM, 10),
         classifyMaxAgeHours: num(env.CLASSIFY_MAX_AGE_HOURS, 48),
+        // Story clustering (no LLM calls: uses stored embeddings + Atlas vector search).
+        clusterPerRunCap: num(env.CLUSTER_PER_RUN_CAP, 400),
+        clusterSameLang: num(env.CLUSTER_SAME_LANG_THRESHOLD, 0.86),
+        clusterCrossLang: num(env.CLUSTER_CROSS_LANG_THRESHOLD, 0.85),
     };
 }
 
@@ -151,6 +156,13 @@ async function run({ dryRun = false, cfg = readConfig(), log = console.log } = {
         });
         summary.classify = await classifyPending({ Article, cfg, now });
         summary.embed = await embedPending({ Article, cfg, now });
+        summary.stories = await clusterPending({
+            Article,
+            now,
+            perRunCap: cfg.clusterPerRunCap,
+            sameLangThreshold: cfg.clusterSameLang,
+            crossLangThreshold: cfg.clusterCrossLang,
+        });
     }
 
     summary.ms = Date.now() - started;
