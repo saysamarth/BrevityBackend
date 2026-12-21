@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const Article = require('../models/article');
-const { upsertRawItems, buildUpsertOps, toArticleDoc } = require('../services/articleStore');
+const Article = require('../src/modules/news/article.model');
+const { upsertRawItems, buildUpsertOps, toArticleDoc } = require('../src/modules/news/article.store');
 
 const NOW = new Date('2026-12-21T10:00:00Z');
 const raw = (over = {}) => ({

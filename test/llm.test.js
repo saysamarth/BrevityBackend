@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { createGeminiProvider } = require('../providers/llm/gemini');
-const { createLLM, LLMError } = require('../providers/llm');
+const { createGeminiProvider } = require('../src/providers/llm/gemini');
+const { createLLM, LLMError } = require('../src/providers/llm');
 
 /** Minimal axios stand-in that records calls and returns/throws what we tell it. */
 function fakeHttp(handler) {

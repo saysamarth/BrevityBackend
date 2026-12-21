@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildFeedQuery, toApiArticle, CATEGORY_MAP, MAX_PAGE_SIZE } = require('../controllers/feed');
-const { loadSourceConfigs } = require('../providers/sources');
+const { buildFeedQuery, toApiArticle, CATEGORY_MAP, MAX_PAGE_SIZE } = require('../src/modules/feed/feed.controller');
+const { loadSourceConfigs } = require('../src/providers/sources');
 
 const NOW = new Date('2026-12-21T12:00:00Z');
 

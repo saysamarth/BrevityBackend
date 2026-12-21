@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { embedItems, embeddingText, normalize, cosine, MAX_TEXT_CHARS } = require('../services/embedder');
-const { vectorIndexDefinition } = require('../config/vectorIndex');
+const { embedItems, embeddingText, normalize, cosine, MAX_TEXT_CHARS } = require('../src/modules/ingest/embedder');
+const { vectorIndexDefinition } = require('../src/modules/ingest/vectorIndex');
 
 const fakeLLM = (impl) => ({ calls: [], async embed(texts, opts) { this.calls.push({ texts, opts }); return impl(texts, this.calls.length); } });
 const llmError = (code) => Object.assign(new Error(code), { code });

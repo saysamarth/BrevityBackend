@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { quotaClock, runAllowance } = require('../services/quota');
+const { quotaClock, runAllowance } = require('../src/modules/ingest/quota');
 const { embedPending, readConfig } = require('../jobs/ingest');
-const Article = require('../models/article');
+const Article = require('../src/modules/news/article.model');
 
 test('quotaClock: days roll over at midnight Pacific, not UTC', () => {
     // 07:59 UTC on Dec 21 = 23:59 PST on Dec 20

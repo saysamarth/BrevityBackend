@@ -11,11 +11,11 @@
  */
 require('dotenv').config({ quiet: true });
 
-const { connectToDB } = require('../config/db');
-const { loadSourceConfigs, createSources, fetchAll } = require('../providers/sources');
-const { upsertRawItems } = require('../services/articleStore');
-const { embedItems } = require('../services/embedder');
-const { quotaClock, runAllowance, getUsage, addUsage } = require('../services/quota');
+const { connectToDB } = require('../src/config/db');
+const { loadSourceConfigs, createSources, fetchAll } = require('../src/providers/sources');
+const { upsertRawItems } = require('../src/modules/news/article.store');
+const { embedItems } = require('../src/modules/ingest/embedder');
+const { quotaClock, runAllowance, getUsage, addUsage } = require('../src/modules/ingest/quota');
 
 const HOUR = 3600e3;
 
@@ -87,7 +87,7 @@ async function run({ dryRun = false, cfg = readConfig(), log = console.log } = {
 
     if (!dryRun) {
         await connectToDB();
-        const Article = require('../models/article');
+        const Article = require('../src/modules/news/article.model');
         summary.store = await upsertRawItems(items, { now });
         summary.embed = await embedPending({ Article, cfg, now });
     }

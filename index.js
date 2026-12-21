@@ -6,21 +6,21 @@ const compression = require('compression');
 const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
 // Import routes
-const authRoutes = require('./routes/auth');
-const userRoutes = require('./routes/user');
-const bookmarkRoutes = require('./routes/bookmark');
-const newsRoutes = require('./routes/news');
-const reactionRoutes = require('./routes/reactions');
-const geminiRoutes = require('./routes/gemini');
-const feedRoutes = require('./routes/feed');
+const authRoutes = require('./src/modules/auth/auth.routes');
+const userRoutes = require('./src/modules/users/user.routes');
+const bookmarkRoutes = require('./src/modules/bookmarks/bookmark.routes');
+const newsRoutes = require('./src/modules/news/news.routes');
+const reactionRoutes = require('./src/modules/reactions/reaction.routes');
+const geminiRoutes = require('./src/modules/chat/gemini.routes');
+const feedRoutes = require('./src/modules/feed/feed.routes');
 const passport = require('passport');
-const { connectToDB } = require('./config/db');
+const { connectToDB } = require('./src/config/db');
 
 // Import controllers
-const { verifyEmail } = require('./controllers/auth');
+const { verifyEmail } = require('./src/modules/auth/auth.controller');
 
 // Import middleware
-const { errorHandler } = require('./middleware/error');
+const { errorHandler } = require('./src/middleware/error');
 
 const app = express();
 
@@ -67,7 +67,7 @@ app.use(async (req, res, next) => {
 });
 
 // Passport configuration
-require('./config/passport');
+require('./src/config/passport');
 app.use(passport.initialize());
 
 // Routes
