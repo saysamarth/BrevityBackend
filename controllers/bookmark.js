@@ -63,6 +63,7 @@ const toggleBookmark = async (req, res) => {
             return res.json({ message: "Bookmark removed" });
         } else {
             await user.addBookmark(article._id);
+            await Article.pin(article._id);
             
             res.status(201).json({
                 message: "Bookmark added",
