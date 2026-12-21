@@ -1,5 +1,6 @@
 const User = require('../users/user.model');
 const Article = require('../news/article.model');
+const { trackServerEvent } = require('../personalization/profile.service');
 
 const addLike = async (req, res) => {
     try {
@@ -42,6 +43,7 @@ const addLike = async (req, res) => {
 
         const updatedUser = await user.addLike(article._id);
         await Article.pin(article._id);
+        await trackServerEvent(user._id, article._id, 'like');
 
         res.status(200).json({
             success: true,
@@ -104,6 +106,7 @@ const addDislike = async (req, res) => {
 
         const updatedUser = await user.addDislike(article._id);
         await Article.pin(article._id);
+        await trackServerEvent(user._id, article._id, 'dislike');
 
         res.status(200).json({
             success: true,
