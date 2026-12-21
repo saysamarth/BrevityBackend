@@ -8,8 +8,8 @@ const articleSchema = new mongoose.Schema({
     },
     description: {
         type: String,
-        required: true,
         trim: true,
+        default: '',
     },
     url: {
         type: String,
@@ -18,8 +18,8 @@ const articleSchema = new mongoose.Schema({
     },
     urlToImage: {
         type: String,
-        required: true,
         trim: true,
+        default: null,
     },
     publishedAt: {
         type: Date,
@@ -36,12 +36,32 @@ const articleSchema = new mongoose.Schema({
     },
     content: {
         type: String,
-        required: true
-    }
+        default: '',
+    },
+
+    // ---- Ingestion pipeline (all optional: user-created articles leave them unset) ----
+    origin: { type: String, enum: ['user', 'ingest'], default: 'user' },
+    sourceId: { type: String, trim: true },
+    lang: { type: String, trim: true },
+    region: { type: String, trim: true },
+    category: { type: String, trim: true },
+    trust: { type: Number, min: 0, max: 1 },
+    ingestedAt: { type: Date },
+    // Only ingested articles get this. Bookmarking/reacting clears it (see pin()).
+    expiresAt: { type: Date },
 });
 
 // Create unique index on URL to prevent duplicate articles
 articleSchema.index({ url: 1 }, { unique: true });
+// TTL: documents without expiresAt (user-created, pinned) never expire.
+articleSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+// Latest-feed queries: newest first, filtered by language.
+articleSchema.index({ lang: 1, publishedAt: -1 });
+
+/** Keep an article forever once a user has bookmarked or reacted to it. */
+articleSchema.statics.pin = function (articleId) {
+    return this.updateOne({ _id: articleId, expiresAt: { $exists: true } }, { $unset: { expiresAt: 1 } });
+};
 
 articleSchema.virtual("timeAgo").get(function () {
     const now = new Date();
