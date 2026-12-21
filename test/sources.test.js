@@ -2,9 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Parser = require('rss-parser');
 
-const { createRssSource } = require('../providers/sources/rss');
-const { createSources, fetchAll } = require('../providers/sources');
-const { canonicalUrl, stripHtml, parseDate, truncate } = require('../providers/sources/normalize');
+const { createRssSource } = require('../src/providers/sources/rss');
+const { createSources, fetchAll } = require('../src/providers/sources');
+const { canonicalUrl, stripHtml, parseDate, truncate } = require('../src/providers/sources/normalize');
 
 const FEED = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:dc="http://purl.org/dc/elements/1.1/">
@@ -116,14 +116,14 @@ test('createSources + fetchAll: skips disabled, isolates failing feeds', async (
 });
 
 test('rss: userAgent presets resolve, literal strings pass through', () => {
-    const { resolveUserAgent, USER_AGENTS } = require('../providers/sources/rss');
+    const { resolveUserAgent, USER_AGENTS } = require('../src/providers/sources/rss');
     assert.equal(resolveUserAgent(), USER_AGENTS.bot);
     assert.equal(resolveUserAgent('browser'), USER_AGENTS.browser);
     assert.equal(resolveUserAgent('MyAgent/2.0'), 'MyAgent/2.0');
 });
 
 test('config: validateSourceConfigs reports every problem', () => {
-    const { validateSourceConfigs } = require('../providers/sources');
+    const { validateSourceConfigs } = require('../src/providers/sources');
     const problems = validateSourceConfigs([
         { id: 'ok', name: 'OK', url: 'https://ok', lang: 'en' },
         { id: 'ok', name: 'Dup', url: 'https://dup', lang: 'en' },
@@ -138,7 +138,7 @@ test('config: validateSourceConfigs reports every problem', () => {
 });
 
 test('config: shipped config/sources.json is valid and multilingual', () => {
-    const { loadSourceConfigs, createSources } = require('../providers/sources');
+    const { loadSourceConfigs, createSources } = require('../src/providers/sources');
     const configs = loadSourceConfigs();
     const langs = new Set(configs.map((c) => c.lang));
     for (const l of ['en', 'hi', 'mr', 'bn', 'ta', 'te', 'kn', 'ml', 'gu', 'pa']) assert.ok(langs.has(l), `missing ${l}`);

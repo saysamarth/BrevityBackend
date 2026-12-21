@@ -8,7 +8,7 @@
  */
 require('dotenv').config({ quiet: true });
 const mongoose = require('mongoose');
-const { VECTOR_INDEX_NAME, vectorIndexDefinition } = require('../config/vectorIndex');
+const { VECTOR_INDEX_NAME, vectorIndexDefinition } = require('../src/modules/ingest/vectorIndex');
 
 async function ensureVectorIndex(db, collection = 'articles') {
     const definition = vectorIndexDefinition();
