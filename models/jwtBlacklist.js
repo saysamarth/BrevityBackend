@@ -18,7 +18,7 @@ const jwtBlacklistSchema = new mongoose.Schema({
     },
     reason: {
         type: String,
-        enum: ['logout', 'account_deletion', 'manual_revocation'],
+        enum: ['logout', 'account_deletion', 'manual_revocation', 'rotated'],
         default: 'manual_revocation'
     },
     blacklistedAt: {

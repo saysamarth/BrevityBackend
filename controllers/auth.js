@@ -1,5 +1,5 @@
 const User = require('../models/user');
-const { generateTokens, blacklistToken } = require('../services/jwt');
+const { generateTokens, blacklistToken, verifyRefreshToken, isTokenBlacklisted } = require('../services/jwt');
 const { sendEmail } = require('../services/email.service');
 const { jwt, decode } = require('jsonwebtoken');
 const { verifyGoogleToken } = require('../config/passport');
@@ -485,7 +485,51 @@ const googleAuth = async (req, res) => {
     }
 };
 
+// Exchange a refresh token for a new access + refresh token pair (rotation).
+// The old refresh token is removed atomically, so it can be used only once.
+const refresh = async (req, res) => {
+    const invalid = () => res.status(401).json({ success: false, message: 'Invalid or expired refresh token' });
+    try {
+        const { refreshToken } = req.body || {};
+        if (!refreshToken || typeof refreshToken !== 'string') {
+            return res.status(400).json({ success: false, message: 'refreshToken is required' });
+        }
+
+        let decoded;
+        try {
+            decoded = verifyRefreshToken(refreshToken);
+        } catch {
+            return invalid();
+        }
+        if (!decoded?.userId || (await isTokenBlacklisted(decoded.jti))) return invalid();
+
+        // Atomic: only succeeds if this exact token is still registered for the user.
+        const pulled = await User.updateOne(
+            { _id: decoded.userId, 'refreshTokens.token': refreshToken },
+            { $pull: { refreshTokens: { token: refreshToken } } }
+        );
+        if (pulled.modifiedCount !== 1) return invalid();
+
+        const tokens = generateTokens(decoded.userId);
+        await User.updateOne(
+            { _id: decoded.userId },
+            { $push: { refreshTokens: { token: tokens.refreshToken } } }
+        );
+        await blacklistToken(refreshToken, decoded.userId, 'rotated');
+
+        return res.json({
+            success: true,
+            message: 'Token refreshed',
+            data: { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken },
+        });
+    } catch (error) {
+        console.error('Refresh token error:', error.message);
+        return res.status(500).json({ success: false, message: 'Could not refresh token' });
+    }
+};
+
 module.exports = {
+    refresh,
     register,
     login,
     logout,
