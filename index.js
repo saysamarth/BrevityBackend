@@ -17,6 +17,7 @@ const personalizationRoutes = require('./src/modules/personalization/personaliza
 const storyRoutes = require('./src/modules/stories/story.routes');
 const chatRoutes = require('./src/modules/chat/chat.routes');
 const notifyRoutes = require('./src/modules/notify/notify.routes');
+const { getSharePage } = require('./src/modules/share/share.controller');
 const passport = require('passport');
 const { connectToDB } = require('./src/config/db');
 
@@ -113,6 +114,9 @@ app.get('/', (req, res) => {
 
 // Email verification route
 app.get('/auth/verify-email', verifyEmail);
+
+// Shared article links: web page with link-preview tags (opens the app via App Links).
+app.get('/n/:id', getSharePage);
 
 // Error handling middleware (must be last)
 app.use(errorHandler);

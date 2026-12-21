@@ -1,3 +1,4 @@
+const { shareUrlFor } = require('../share/share.controller');
 const axios = require("axios");
 const article = require("./article.model");
 
@@ -179,7 +180,8 @@ const getShareableLink = async (req, res) => {
     if (_article) {
       const id = _article._id;
       res.send({
-        newsId: id
+        newsId: id,
+        shareUrl: shareUrlFor(req, id),
       });
     } else {
       const newArticle = new article({
@@ -195,6 +197,7 @@ const getShareableLink = async (req, res) => {
       await newArticle.save();
       res.send({
         newsId: newArticle._id,
+        shareUrl: shareUrlFor(req, newArticle._id),
       });
     }
   } catch (error) {
