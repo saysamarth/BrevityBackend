@@ -12,11 +12,48 @@
  * so adding a publisher is a config change. New source types (e.g. an API
  * like NewsData.io) get their own file and an entry in FACTORIES.
  */
+const fs = require('fs');
+const path = require('path');
 const { createRssSource } = require('./rss');
+
+const DEFAULT_CONFIG_PATH = path.join(__dirname, '..', '..', 'config', 'sources.json');
+const LANG_RE = /^[a-z]{2,3}$/;
 
 const FACTORIES = {
     rss: createRssSource,
 };
+
+/**
+ * Check source configs up front so a typo fails CI, not the 3am ingest run.
+ * @returns {string[]} problems (empty when valid)
+ */
+function validateSourceConfigs(configs) {
+    if (!Array.isArray(configs)) return ['sources config must be an array'];
+    const problems = [];
+    const ids = new Set();
+    configs.forEach((c, i) => {
+        const at = `sources[${i}]${c?.id ? ` (${c.id})` : ''}`;
+        for (const key of ['id', 'name', 'url', 'lang']) {
+            if (!c?.[key]) problems.push(`${at}: missing "${key}"`);
+        }
+        if (c?.id && ids.has(c.id)) problems.push(`${at}: duplicate id`);
+        if (c?.id) ids.add(c.id);
+        if (c?.id && !/^[a-z0-9-]+$/.test(c.id)) problems.push(`${at}: id must be kebab-case`);
+        if (c?.url && !/^https:\/\//.test(c.url)) problems.push(`${at}: url must be https`);
+        if (c?.lang && !LANG_RE.test(c.lang)) problems.push(`${at}: lang must be ISO 639 code`);
+        if (c?.type && !FACTORIES[c.type]) problems.push(`${at}: unknown type "${c.type}"`);
+        if (c?.trust !== undefined && !(c.trust >= 0 && c.trust <= 1)) problems.push(`${at}: trust must be 0..1`);
+    });
+    return problems;
+}
+
+/** Read and validate config/sources.json (or another path). Throws on invalid config. */
+function loadSourceConfigs(file = DEFAULT_CONFIG_PATH) {
+    const configs = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const problems = validateSourceConfigs(configs);
+    if (problems.length) throw new Error(`Invalid sources config:\n  ${problems.join('\n  ')}`);
+    return configs;
+}
 
 /** Build NewsSource instances from config entries; disabled entries are skipped. */
 function createSources(configs, deps = {}) {
@@ -55,4 +92,10 @@ async function fetchAll(sources, { since, concurrency = 8 } = {}) {
     return { items, errors };
 }
 
-module.exports = { createSources, fetchAll, availableTypes: Object.keys(FACTORIES) };
+module.exports = {
+    createSources,
+    fetchAll,
+    loadSourceConfigs,
+    validateSourceConfigs,
+    availableTypes: Object.keys(FACTORIES),
+};
