@@ -80,10 +80,11 @@ function toApiArticle(doc) {
         city: doc.city || null,
         scope: doc.scope || null,
         entities: (doc.entities || []).map((e) => e.name),
+        storyId: doc.storyId ? String(doc.storyId) : null,
     };
 }
 
-const FIELDS = '_id title description url urlToImage publishedAt sourceId sourceName author content lang category region state city scope entities';
+const FIELDS = '_id title description url urlToImage publishedAt sourceId sourceName author content lang category region state city scope entities storyId';
 
 /** GET /api/feed/latest?category=&lang=en,hi&page=&pageSize=&requireImage= */
 async function getLatestFeed(req, res, next) {
