@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+/**
+ * Ingest job: fetch feeds → store new articles → embed within the free-tier budget.
+ * Runs on a schedule in GitHub Actions (.github/workflows/ingest.yml) or locally:
+ *
+ *   node jobs/ingest.js            # normal run
+ *   node jobs/ingest.js --dry-run  # fetch only, no DB writes, no LLM calls
+ *
+ * Idempotent: re-running never duplicates articles or re-embeds them.
+ * Logs a single JSON summary line; never logs secrets (logs are public).
+ */
+require('dotenv').config({ quiet: true });
+
+const { connectToDB } = require('../config/db');
+const { loadSourceConfigs, createSources, fetchAll } = require('../providers/sources');
+const { upsertRawItems } = require('../services/articleStore');
+const { embedItems } = require('../services/embedder');
+const { quotaClock, runAllowance, getUsage, addUsage } = require('../services/quota');
+
+const HOUR = 3600e3;
+
+function readConfig(env = process.env) {
+    const num = (v, d) => (v === undefined || v === '' || Number.isNaN(Number(v)) ? d : Number(v));
+    return {
+        lookbackHours: num(env.INGEST_LOOKBACK_HOURS, 48),
+        intervalMin: num(env.INGEST_INTERVAL_MIN, 30),
+        embedDailyBudget: num(env.EMBED_DAILY_BUDGET, 800), // leave ~200/day for query embeddings
+        embedPerRunCap: num(env.EMBED_PER_RUN_CAP, 200),
+        embedRpm: num(env.EMBED_RPM, 90),
+        embedMaxAgeHours: num(env.EMBED_MAX_AGE_HOURS, 72),
+    };
+}
+
+/**
+ * Embed pending articles, newest first (trust breaks ties), within today's allowance.
+ * @returns {Promise<object>} summary
+ */
+async function embedPending({ Article, cfg, now = new Date(), embed = embedItems, usage = { getUsage, addUsage } }) {
+    const used = await usage.getUsage('embed', { now });
+    const allowance = runAllowance({
+        dailyBudget: cfg.embedDailyBudget,
+        used,
+        minuteOfDay: quotaClock(now).minuteOfDay,
+        intervalMin: cfg.intervalMin,
+        perRunCap: cfg.embedPerRunCap,
+    });
+    const filter = {
+        embedding: { $exists: false },
+        publishedAt: { $gte: new Date(now.getTime() - cfg.embedMaxAgeHours * HOUR) },
+        origin: 'ingest',
+    };
+    const pending = await Article.countDocuments(filter);
+    if (!allowance || !pending) return { usedToday: used, allowance, pending, embedded: 0, failed: 0, errors: [] };
+
+    const docs = await Article.find(filter)
+        .sort({ publishedAt: -1, trust: -1 })
+        .limit(allowance)
+        .select('_id title description')
+        .lean();
+
+    const res = await embed(docs, { requestsPerMinute: cfg.embedRpm });
+    // Count what we attempted: failed batches may still have consumed quota.
+    await usage.addUsage('embed', docs.length, { now });
+
+    const ops = docs
+        .map((d, i) => res.vectors[i] && { updateOne: { filter: { _id: d._id }, update: { $set: { embedding: res.vectors[i], embeddedAt: now } } } })
+        .filter(Boolean);
+    if (ops.length) await Article.bulkWrite(ops, { ordered: false });
+
+    return { usedToday: used + docs.length, allowance, pending, embedded: res.embedded, failed: res.failed, errors: res.errors };
+}
+
+async function run({ dryRun = false, cfg = readConfig(), log = console.log } = {}) {
+    const started = Date.now();
+    const now = new Date();
+    const configs = loadSourceConfigs();
+    const sources = createSources(configs);
+    const { items, errors: feedErrors } = await fetchAll(sources, { since: new Date(now.getTime() - cfg.lookbackHours * HOUR) });
+
+    const summary = {
+        at: now.toISOString(),
+        dryRun,
+        sources: sources.length,
+        fetched: items.length,
+        feedErrors,
+    };
+
+    if (!dryRun) {
+        await connectToDB();
+        const Article = require('../models/article');
+        summary.store = await upsertRawItems(items, { now });
+        summary.embed = await embedPending({ Article, cfg, now });
+    }
+
+    summary.ms = Date.now() - started;
+    log(JSON.stringify(summary));
+    return summary;
+}
+
+if (require.main === module) {
+    run({ dryRun: process.argv.includes('--dry-run') })
+        // rss-parser and the Mongo pool keep handles open; exit explicitly.
+        .then(() => process.exit(0))
+        .catch((error) => {
+            console.error(JSON.stringify({ error: error.message }));
+            process.exit(1);
+        });
+}
+
+module.exports = { run, embedPending, readConfig };

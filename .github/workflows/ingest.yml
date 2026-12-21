@@ -1,0 +1,46 @@
+name: Ingest news
+
+on:
+  schedule:
+    # Every 30 minutes. GitHub may delay scheduled runs under load; the job is
+    # idempotent and its embedding budget is time-based, so late runs are fine.
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Fetch only (no DB writes, no LLM calls)'
+        type: boolean
+        default: false
+
+# Never run two ingests at once; a queued run waits for the current one.
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Run ingest
+        run: node jobs/ingest.js ${{ inputs.dry_run && '--dry-run' || '' }}
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # Optional tuning via repository variables (Settings → Variables).
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
+          EMBEDDING_MODEL: ${{ vars.EMBEDDING_MODEL }}
+          EMBEDDING_DIMS: ${{ vars.EMBEDDING_DIMS }}
+          EMBED_DAILY_BUDGET: ${{ vars.EMBED_DAILY_BUDGET }}
+          EMBED_PER_RUN_CAP: ${{ vars.EMBED_PER_RUN_CAP }}
+          EMBED_RPM: ${{ vars.EMBED_RPM }}
+          INGEST_INTERVAL_MIN: 30
