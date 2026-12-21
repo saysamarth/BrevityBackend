@@ -36,6 +36,30 @@ function toLLMError(error) {
     }
 }
 
+/** Build a generateContent request body. Throws LLMError(bad_request) on empty input. */
+function buildGeneratePayload({ prompt, messages, system, schema, thinkingBudget, maxTokens, temperature }) {
+    const turns = messages?.length ? messages : [{ role: 'user', content: prompt }];
+    if (!turns.every((m) => typeof m.content === 'string' && m.content.trim())) {
+        throw new LLMError('prompt or messages is required', { code: 'bad_request', status: 400, provider: 'gemini' });
+    }
+    const generationConfig = { maxOutputTokens: maxTokens, temperature, topK: 40, topP: 0.95 };
+    if (Number.isFinite(thinkingBudget)) generationConfig.thinkingConfig = { thinkingBudget };
+    if (schema) {
+        generationConfig.responseMimeType = 'application/json';
+        generationConfig.responseSchema = schema;
+    }
+    const payload = {
+        contents: turns.map((m) => ({
+            role: m.role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: m.content }],
+        })),
+        generationConfig,
+        safetySettings: SAFETY_SETTINGS,
+    };
+    if (system) payload.systemInstruction = { parts: [{ text: system }] };
+    return payload;
+}
+
 /**
  * Gemini implementation of the LLMProvider interface.
  *
@@ -44,6 +68,7 @@ function toLLMError(error) {
  * @param {string} [config.model]           text model, e.g. gemini-flash-lite-latest
  * @param {string} [config.embeddingModel]  e.g. gemini-embedding-001
  * @param {number} [config.embeddingDims]   output dimensionality for embeddings
+ * @param {number} [config.thinkingBudget]  default reasoning budget for generate(); unset = model default
  * @param {object} [config.http]            axios-compatible client (injectable for tests)
  */
 function createGeminiProvider({
@@ -51,6 +76,7 @@ function createGeminiProvider({
     model = 'gemini-flash-latest',
     embeddingModel = 'gemini-embedding-001',
     embeddingDims = 768,
+    thinkingBudget: defaultThinkingBudget,
     http = axios,
 } = {}) {
     if (!apiKey) throw new Error('GEMINI_API_KEY is not set');
@@ -68,37 +94,48 @@ function createGeminiProvider({
          * @param {string} [req.prompt]       single-turn prompt
          * @param {{role:'user'|'assistant', content:string}[]} [req.messages] multi-turn history
          * @param {string} [req.system]       system instruction
-         * @param {number} [req.maxTokens=1024]
+         * @param {string} [req.model]        override the provider's default text model for this call
+         * @param {object} [req.schema]       JSON schema (OpenAPI subset): the reply is JSON, parsed into `json`
+         * @param {number} [req.thinkingBudget] reasoning tokens. Unset = the model's default. Support
+         *                                     differs by model (flash-lite rejects 0), so a 400 with a
+         *                                     budget set is retried once without it.
+         * @param {number} [req.maxTokens=4096] thinking tokens count against this on Gemini 2.5+/3.x,
+         *                                     so it is generous to leave room for the answer.
          * @param {number} [req.temperature=0.7]
          * @param {number} [req.timeoutMs=30000]
-         * @returns {Promise<{text:string, model:string}>}
+         * @returns {Promise<{text:string, model:string, truncated:boolean, json?:any}>}
          */
-        async generate({ prompt, messages, system, maxTokens = 1024, temperature = 0.7, timeoutMs = 30000 } = {}) {
-            const turns = messages?.length ? messages : [{ role: 'user', content: prompt }];
-            if (!turns.every((m) => typeof m.content === 'string' && m.content.trim())) {
-                throw new LLMError('prompt or messages is required', { code: 'bad_request', status: 400, provider: 'gemini' });
-            }
-
-            const payload = {
-                contents: turns.map((m) => ({
-                    role: m.role === 'assistant' ? 'model' : 'user',
-                    parts: [{ text: m.content }],
-                })),
-                generationConfig: { maxOutputTokens: maxTokens, temperature, topK: 40, topP: 0.95 },
-                safetySettings: SAFETY_SETTINGS,
-            };
-            if (system) payload.systemInstruction = { parts: [{ text: system }] };
+        async generate({
+            prompt, messages, system, model: callModel, schema,
+            thinkingBudget = defaultThinkingBudget, maxTokens = 4096, temperature = 0.7, timeoutMs = 30000,
+        } = {}) {
+            const useModel = callModel || model;
+            const payload = buildGeneratePayload({ prompt, messages, system, schema, thinkingBudget, maxTokens, temperature });
+            const post = (body) => http.post(`${BASE_URL}/${useModel}:generateContent`, body, { headers, timeout: timeoutMs });
 
             try {
-                const { data } = await http.post(`${BASE_URL}/${model}:generateContent`, payload, {
-                    headers,
-                    timeout: timeoutMs,
-                });
-                const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('');
+                let data;
+                try {
+                    ({ data } = await post(payload));
+                } catch (error) {
+                    if (error.response?.status !== 400 || !payload.generationConfig.thinkingConfig) throw error;
+                    delete payload.generationConfig.thinkingConfig;
+                    ({ data } = await post(payload));
+                }
+                const candidate = data?.candidates?.[0];
+                const text = candidate?.content?.parts?.filter((p) => !p.thought).map((p) => p.text || '').join('');
                 if (!text) {
                     throw new LLMError('Empty response from LLM', { code: 'empty', status: 502, provider: 'gemini' });
                 }
-                return { text, model: data.modelVersion || model };
+                const out = { text, model: data.modelVersion || useModel, truncated: candidate.finishReason === 'MAX_TOKENS' };
+                if (schema) {
+                    try {
+                        out.json = JSON.parse(text);
+                    } catch (cause) {
+                        throw new LLMError('LLM returned invalid JSON', { code: 'empty', status: 502, provider: 'gemini', cause });
+                    }
+                }
+                return out;
             } catch (error) {
                 throw toLLMError(error);
             }
@@ -137,4 +174,4 @@ function createGeminiProvider({
     };
 }
 
-module.exports = { createGeminiProvider, toLLMError };
+module.exports = { createGeminiProvider, toLLMError, buildGeneratePayload };
