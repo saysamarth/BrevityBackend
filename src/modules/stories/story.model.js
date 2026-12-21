@@ -1,0 +1,32 @@
+const mongoose = require('mongoose');
+
+/**
+ * A story = articles from different outlets about the same event, grouped by
+ * src/modules/stories/clusterer.js. Fields are recomputed from member articles
+ * every time an article joins, so they never drift.
+ */
+const storySchema = new mongoose.Schema(
+    {
+        title: { type: String, trim: true }, // lead article's title
+        leadArticleId: { type: mongoose.Schema.Types.ObjectId, ref: 'Article' },
+        category: { type: String, trim: true },
+        state: { type: String, trim: true },
+        articleCount: { type: Number, default: 0 },
+        sourceCount: { type: Number, default: 0 }, // distinct publishers (by sourceName)
+        sourceIds: { type: [String], default: undefined },
+        langs: { type: [String], default: undefined },
+        firstSeen: { type: Date }, // earliest member publishedAt
+        lastSeen: { type: Date }, // latest member publishedAt
+        // Distinct publishers per hour over the last VELOCITY_WINDOW_H at recompute time.
+        velocity: { type: Number, default: 0 },
+        updatedAt: { type: Date },
+        expiresAt: { type: Date }, // TTL, pushed forward while the story is active
+    },
+    { versionKey: false, collection: 'stories' },
+);
+
+storySchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+// Trending: active stories by spread.
+storySchema.index({ lastSeen: -1, sourceCount: -1 });
+
+module.exports = mongoose.models.Story || mongoose.model('Story', storySchema);
