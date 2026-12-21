@@ -49,6 +49,10 @@ const articleSchema = new mongoose.Schema({
     ingestedAt: { type: Date },
     // Only ingested articles get this. Bookmarking/reacting clears it (see pin()).
     expiresAt: { type: Date },
+    // Unit-length vector (EMBEDDING_DIMS). Unset until embedded; default
+    // undefined (not []) so { embedding: { $exists: false } } finds pending work.
+    embedding: { type: [Number], select: false, default: undefined },
+    embeddedAt: { type: Date },
 });
 
 // Create unique index on URL to prevent duplicate articles
