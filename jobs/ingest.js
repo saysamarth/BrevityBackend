@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Ingest job: fetch feeds → store new articles → embed within the free-tier budget.
+ * Ingest job: fetch feeds → store new articles → fill missing images → embed within
+ * the free-tier budget.
  * Runs on a schedule in GitHub Actions (.github/workflows/ingest.yml) or locally:
  *
  *   node jobs/ingest.js            # normal run
@@ -16,6 +17,7 @@ const { loadSourceConfigs, createSources, fetchAll } = require('../src/providers
 const { upsertRawItems } = require('../src/modules/news/article.store');
 const { embedItems } = require('../src/modules/ingest/embedder');
 const { quotaClock, runAllowance, getUsage, addUsage } = require('../src/modules/ingest/quota');
+const { fillMissingImages } = require('../src/modules/ingest/ogImage');
 
 const HOUR = 3600e3;
 
@@ -28,6 +30,7 @@ function readConfig(env = process.env) {
         embedPerRunCap: num(env.EMBED_PER_RUN_CAP, 200),
         embedRpm: num(env.EMBED_RPM, 90),
         embedMaxAgeHours: num(env.EMBED_MAX_AGE_HOURS, 72),
+        imageFillPerRun: num(env.IMAGE_FILL_PER_RUN, 150),
     };
 }
 
@@ -89,6 +92,12 @@ async function run({ dryRun = false, cfg = readConfig(), log = console.log } = {
         await connectToDB();
         const Article = require('../src/modules/news/article.model');
         summary.store = await upsertRawItems(items, { now });
+        summary.images = await fillMissingImages({
+            Article,
+            now,
+            perRunCap: cfg.imageFillPerRun,
+            skipSources: configs.filter((c) => c.ogImage === false).map((c) => c.id),
+        });
         summary.embed = await embedPending({ Article, cfg, now });
     }
 
