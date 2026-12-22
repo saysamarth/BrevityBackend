@@ -125,16 +125,16 @@ test('rss: userAgent presets resolve, literal strings pass through', () => {
 test('config: validateSourceConfigs reports every problem', () => {
     const { validateSourceConfigs } = require('../src/providers/sources');
     const problems = validateSourceConfigs([
-        { id: 'ok', name: 'OK', url: 'https://ok', lang: 'en' },
-        { id: 'ok', name: 'Dup', url: 'https://dup', lang: 'en' },
-        { id: 'Bad_Id', name: 'X', url: 'http://insecure', lang: 'English', trust: 2, type: 'fax' },
+        { id: 'ok', name: 'OK', url: 'https://ok', lang: 'en', owner: 'ok' },
+        { id: 'ok', name: 'Dup', url: 'https://dup', lang: 'en', owner: 'dup' },
+        { id: 'Bad_Id', name: 'X', url: 'http://insecure', lang: 'English', trust: 2, type: 'fax', owner: 'Bad Owner' },
         { name: 'No id' },
     ]);
     const text = problems.join('\n');
-    for (const expected of ['duplicate id', 'kebab-case', 'must be https', 'ISO 639', 'trust must be', 'unknown type', 'missing "id"', 'missing "url"']) {
+    for (const expected of ['duplicate id', 'kebab-case', 'must be https', 'ISO 639', 'trust must be', 'unknown type', 'missing "id"', 'missing "url"', 'missing "owner"', 'owner must be kebab-case']) {
         assert.match(text, new RegExp(expected));
     }
-    assert.deepEqual(validateSourceConfigs([{ id: 'ok', name: 'OK', url: 'https://ok', lang: 'en' }]), []);
+    assert.deepEqual(validateSourceConfigs([{ id: 'ok', name: 'OK', url: 'https://ok', lang: 'en', owner: 'ok-media' }]), []);
 });
 
 test('config: shipped config/sources.json is valid and multilingual', () => {

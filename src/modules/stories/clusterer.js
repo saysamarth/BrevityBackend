@@ -17,6 +17,7 @@
 const mongoose = require('mongoose');
 const { cosine } = require('../ingest/embedder');
 const { VECTOR_INDEX_NAME } = require('../ingest/vectorIndex');
+const { independence } = require('../verify/independence');
 
 const HOUR = 3600e3;
 const VELOCITY_WINDOW_H = 6;
@@ -71,8 +72,12 @@ function pickLead(articles) {
         || new Date(a.publishedAt) - new Date(b.publishedAt))[0];
 }
 
-/** Story fields from its member articles. */
-function summarizeStory(articles, now = new Date()) {
+/**
+ * Story fields from its member articles.
+ * @param {object} [opts]
+ * @param {Map<string,string>} [opts.owners] sourceId -> owner group (default: config/sources.json)
+ */
+function summarizeStory(articles, now = new Date(), { owners } = {}) {
     const lead = pickLead(articles);
     const times = articles.map((a) => new Date(a.publishedAt).getTime());
     const lastSeen = new Date(Math.max(...times));
@@ -88,6 +93,8 @@ function summarizeStory(articles, now = new Date()) {
         state: lead.state || articles.find((a) => a.state)?.state,
         articleCount: articles.length,
         sourceCount: new Set(articles.map((a) => a.sourceName)).size,
+        // Distinct owners/agencies after collapsing sister outlets and wire copies.
+        ...independence(articles, owners ? { owners } : undefined),
         sourceIds: [...new Set(articles.map((a) => a.sourceId).filter(Boolean))],
         langs: [...new Set(articles.map((a) => a.lang).filter(Boolean))],
         firstSeen: new Date(Math.min(...times)),
@@ -99,10 +106,10 @@ function summarizeStory(articles, now = new Date()) {
 }
 
 /** Recompute the given stories from their member articles. */
-async function refreshStories(storyIds, { Article, Story, now = new Date() }) {
+async function refreshStories(storyIds, { Article, Story, now = new Date(), owners }) {
     if (!storyIds.length) return 0;
     const members = await Article.find({ storyId: { $in: storyIds } })
-        .select('_id storyId title sourceId sourceName lang category state trust urlToImage publishedAt')
+        .select('_id storyId title description author sourceId sourceName lang category state trust urlToImage publishedAt')
         .lean();
     const byStory = new Map();
     for (const a of members) {
@@ -111,7 +118,7 @@ async function refreshStories(storyIds, { Article, Story, now = new Date() }) {
         byStory.get(key).push(a);
     }
     const ops = [...byStory].map(([id, arts]) => ({
-        updateOne: { filter: { _id: arts[0].storyId }, update: { $set: summarizeStory(arts, now) }, upsert: true },
+        updateOne: { filter: { _id: arts[0].storyId }, update: { $set: summarizeStory(arts, now, { owners }) }, upsert: true },
     }));
     if (ops.length) await Story.bulkWrite(ops, { ordered: false });
     return ops.length;
