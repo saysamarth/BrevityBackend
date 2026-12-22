@@ -43,6 +43,24 @@ const storySchema = new mongoose.Schema(
             }, { _id: false }),
             default: undefined,
         },
+        // Fact-checks judged against this story (src/modules/verify/factcheckMatch.js).
+        // Only relation "same" (the story repeats the checked claim) affects the score.
+        factChecks: {
+            type: [{
+                _id: false,
+                factCheckId: { type: mongoose.Schema.Types.ObjectId, ref: 'FactCheck' },
+                url: String,
+                publisher: String,
+                verdict: { type: String, enum: ['false', 'misleading', 'true', 'unproven'] },
+                rating: String,
+                claim: String,
+                relation: { type: String, enum: ['same', 'debunks', 'related', 'unrelated'] },
+                cos: Number,
+                judgedAt: Date,
+            }],
+            default: undefined,
+        },
+        factMatch: { type: new mongoose.Schema({ at: Date }, { _id: false }), default: undefined },
         updatedAt: { type: Date },
         breakingAt: { type: Date }, // set once when a breaking-news push went out
         expiresAt: { type: Date }, // TTL, pushed forward while the story is active

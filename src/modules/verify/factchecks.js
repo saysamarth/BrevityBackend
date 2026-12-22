@@ -207,10 +207,12 @@ async function embedFactChecks({ FactCheck, now = new Date(), maxItems = 100, em
     const docs = await FactCheck.find({ status: 'ready', embedding: { $exists: false } })
         .sort({ publishedAt: -1 })
         .limit(maxItems)
-        .select('_id claim')
+        .select('_id claim title')
         .lean();
     if (!docs.length) return { embedded: 0, attempted: 0, errors: [] };
-    const res = await embed(docs.map((d) => ({ title: d.claim })), { taskType: 'SEMANTIC_SIMILARITY', requestsPerMinute });
+    // Same task type as articles, so an article's stored embedding can be searched
+    // against fact-checks directly (no extra embedding per story).
+    const res = await embed(docs.map((d) => ({ title: d.claim, description: d.title })), { taskType: 'RETRIEVAL_DOCUMENT', requestsPerMinute });
     const ops = docs
         .map((d, i) => res.vectors[i] && { updateOne: { filter: { _id: d._id }, update: { $set: { embedding: res.vectors[i], embeddedAt: now } } } })
         .filter(Boolean);

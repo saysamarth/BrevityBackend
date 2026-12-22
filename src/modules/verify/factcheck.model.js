@@ -22,10 +22,12 @@ const factCheckSchema = new mongoose.Schema(
         claim: { type: String, trim: true }, // the claim that was checked
         verdict: { type: String, enum: ['false', 'misleading', 'true', 'unproven'] },
         rating: { type: String, trim: true }, // publisher's own words, e.g. "Partly False"
-        method: { type: String, enum: ['claimreview', 'llm'] },
-        // Unit vector of the claim (SEMANTIC_SIMILARITY). Unset until embedded.
+        method: { type: String, enum: ['claimreview', 'llm', 'api'] },
+        // Unit vector of claim + headline (RETRIEVAL_DOCUMENT, like articles). Unset until embedded.
         embedding: { type: [Number], select: false, default: undefined },
         embeddedAt: { type: Date },
+        // Set once this fact-check has been searched against recent articles (factcheckMatch.js).
+        matchedAt: { type: Date },
         expiresAt: { type: Date },
     },
     { versionKey: false, collection: 'factchecks' },
