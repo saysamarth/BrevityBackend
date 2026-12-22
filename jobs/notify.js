@@ -7,6 +7,7 @@ const { getPusher } = require('../src/providers/push');
 const { sendBreaking } = require('../src/modules/notify/breaking');
 const { sendDigests } = require('../src/modules/notify/digest');
 const { sendStoryUpdates } = require('../src/modules/notify/storyUpdates');
+const { sendCorrections } = require('../src/modules/notify/corrections');
 
 function notifyModels() {
     return {
@@ -37,6 +38,11 @@ async function runNotifications({ now = new Date(), pusher = getPusher(), m = no
         summary.storyUpdates = await sendStoryUpdates({ now, pusher, m, log });
     } catch (error) {
         summary.storyUpdates = { error: error.message };
+    }
+    try {
+        summary.corrections = await sendCorrections({ now, pusher, m, log });
+    } catch (error) {
+        summary.corrections = { error: error.message };
     }
     return summary;
 }

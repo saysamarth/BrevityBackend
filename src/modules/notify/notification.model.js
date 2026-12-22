@@ -7,7 +7,7 @@ const mongoose = require('mongoose');
 const notificationSchema = new mongoose.Schema(
     {
         userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-        type: { type: String, required: true }, // breaking | digest | story_update | test
+        type: { type: String, required: true }, // breaking | digest | story_update | correction | test
         key: { type: String }, // de-dup key, e.g. story id
         articleId: { type: mongoose.Schema.Types.ObjectId, ref: 'Article' },
         storyId: { type: mongoose.Schema.Types.ObjectId, ref: 'Story' },
