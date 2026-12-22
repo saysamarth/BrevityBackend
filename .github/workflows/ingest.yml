@@ -62,6 +62,10 @@ jobs:
           BREAKING_MIN_CREDIBILITY: ${{ vars.BREAKING_MIN_CREDIBILITY }}
           # Optional: Google Fact Check Tools API key (off without it).
           FACTCHECK_API_KEY: ${{ secrets.FACTCHECK_API_KEY }}
+          # Optional web-search check of serious single-source stories (off unless GROUNDED_CHECK=true).
+          GROUNDED_CHECK: ${{ vars.GROUNDED_CHECK }}
+          GROUNDED_MODEL: ${{ vars.GROUNDED_MODEL }}
+          GROUNDED_DAILY_BUDGET: ${{ vars.GROUNDED_DAILY_BUDGET }}
           BREAKING_MIN_SOURCES: ${{ vars.BREAKING_MIN_SOURCES }}
           BREAKING_MIN_VELOCITY: ${{ vars.BREAKING_MIN_VELOCITY }}
           BREAKING_PER_DAY: ${{ vars.BREAKING_PER_DAY }}

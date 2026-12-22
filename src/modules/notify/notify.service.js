@@ -41,7 +41,8 @@ async function sendToUser({
     if (toggle && settings[toggle] === false) return { status: 'disabled' };
     if (!ignoreQuietHours && inQuietHours(settings, now)) return { status: 'quiet' };
     if (key && (await m.Notification.exists({ userId, type, key }))) return { status: 'duplicate' };
-    if (type !== 'test') {
+    // Corrections are never capped: a reader who saw a false story should hear it was false.
+    if (type !== 'test' && type !== 'correction') {
         const today = await m.Notification.countDocuments({
             userId,
             type: { $ne: 'test' },

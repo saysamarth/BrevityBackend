@@ -82,6 +82,17 @@ const storySchema = new mongoose.Schema(
             }, { _id: false }),
             default: undefined,
         },
+        // Web-search check of a serious single-source claim (src/modules/verify/grounded.js).
+        grounded: {
+            type: new mongoose.Schema({
+                hash: String, // claimCheck.hash it was checked against
+                at: Date,
+                verdict: { type: String, enum: ['supported', 'contradicted', 'not_found'] },
+                note: String,
+                sources: { type: [new mongoose.Schema({ url: String, title: String }, { _id: false })], default: undefined },
+            }, { _id: false }),
+            default: undefined,
+        },
         // Credibility score (src/modules/verify/score.js); hash = inputs it was computed from.
         verification: {
             type: new mongoose.Schema({

@@ -10,6 +10,8 @@
   "singleSourceHighStakes": -10,
   "singleSourceAfterHours": 6,
   "maxReportPenalty": 10,
+  "groundedSupport": 8,
+  "groundedContradiction": -15,
   "aiOnlyFloor": 20,
   "verdicts": {
     "false": { "set": 2 },
