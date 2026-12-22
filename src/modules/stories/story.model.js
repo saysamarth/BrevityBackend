@@ -61,6 +61,19 @@ const storySchema = new mongoose.Schema(
             default: undefined,
         },
         factMatch: { type: new mongoose.Schema({ at: Date }, { _id: false }), default: undefined },
+        // Credibility score (src/modules/verify/score.js); hash = inputs it was computed from.
+        verification: {
+            type: new mongoose.Schema({
+                score: Number,
+                label: { type: String, enum: ['high', 'medium', 'low', 'false', 'opinion'] },
+                level: { type: String, enum: ['basic', 'full', 'factcheck', 'human'] },
+                reasons: [{ _id: false, code: String, text: String, url: String, params: mongoose.Schema.Types.Mixed }],
+                hash: String,
+                checkedAt: Date,
+                version: Number,
+            }, { _id: false }),
+            default: undefined,
+        },
         updatedAt: { type: Date },
         breakingAt: { type: Date }, // set once when a breaking-news push went out
         expiresAt: { type: Date }, // TTL, pushed forward while the story is active

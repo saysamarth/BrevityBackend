@@ -68,6 +68,17 @@ const articleSchema = new mongoose.Schema({
     classifiedAt: { type: Date },
     // Story cluster (src/modules/stories/clusterer.js); set after embedding.
     storyId: { type: mongoose.Schema.Types.ObjectId, ref: 'Story' },
+    // Credibility score copied from the story (src/modules/verify/score.js), or a basic
+    // score from the outlet alone while the article isn't in a story yet.
+    credibility: {
+        type: new mongoose.Schema({
+            score: Number, // 1..99 (%)
+            label: { type: String, enum: ['high', 'medium', 'low', 'false', 'opinion'] },
+            level: { type: String, enum: ['basic', 'full', 'factcheck', 'human'] },
+            checkedAt: Date,
+        }, { _id: false }),
+        default: undefined,
+    },
 });
 
 // Create unique index on URL to prevent duplicate articles

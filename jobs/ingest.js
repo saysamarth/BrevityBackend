@@ -23,6 +23,7 @@ const { clusterPending } = require('../src/modules/stories/clusterer');
 const factchecks = require('../src/modules/verify/factchecks');
 const { claimCheckPending } = require('../src/modules/verify/claims');
 const { matchFactChecks } = require('../src/modules/verify/factcheckMatch');
+const { scorePending } = require('../src/modules/verify/score');
 
 const HOUR = 3600e3;
 
@@ -257,6 +258,8 @@ async function run({ dryRun = false, cfg = readConfig(), log = console.log } = {
         });
         summary.claims = await claimsStep({ Article, cfg, now });
         summary.factMatch = await factMatchStep({ Article, cfg, now });
+        // Plain rules, no LLM: every recent story and loose article gets a credibility score.
+        summary.credibility = await scorePending({ Article, now });
         // Push notifications need fresh stories, so they run last. No-op without FCM credentials.
         summary.notify = await require('./notify').runNotifications({ now, log });
     }
