@@ -1,0 +1,151 @@
+{
+  "note": "Scenario cases for the credibility score, modelled on real stories and fact-checks seen in Dec 2026. Each case states the expected score range and label. Hours are relative to 'now' (2026-12-22T12:00:00Z). Grow this from real shadow-mode cases before enforcing.",
+  "now": "2026-12-22T12:00:00Z",
+  "cases": [
+    {
+      "name": "Delhi DTC bus crash: 5 independent outlets, toll updated later",
+      "expect": { "min": 85, "max": 99, "label": "high", "reasons": ["independent", "updated"] },
+      "story": {
+        "firstSeenHoursAgo": 25,
+        "claimCheck": { "kind": "report", "stakes": "high", "claims": [{ "text": "Eight killed", "supports": ["h1", "n1", "ht1", "t1", "au1"], "contradicts": ["h0"], "updated": true }] }
+      },
+      "members": [
+        { "_id": "h0", "sourceId": "thehindu-national", "sourceName": "The Hindu", "trust": 0.9 },
+        { "_id": "h1", "sourceId": "thehindu-national", "sourceName": "The Hindu", "trust": 0.9 },
+        { "_id": "n1", "sourceId": "ndtv-top", "sourceName": "NDTV", "trust": 0.8 },
+        { "_id": "ht1", "sourceId": "hindustantimes-india", "sourceName": "Hindustan Times", "trust": 0.8 },
+        { "_id": "t1", "sourceId": "toi-top", "sourceName": "The Times of India", "trust": 0.75 },
+        { "_id": "au1", "sourceId": "amarujala-breaking", "sourceName": "Amar Ujala", "trust": 0.7, "author": "पीटीआई, नई दिल्ली" }
+      ]
+    },
+    {
+      "name": "India-Egypt defence talks: confirmed by PIB",
+      "expect": { "min": 90, "max": 99, "label": "high", "reasons": ["official"] },
+      "story": {
+        "firstSeenHoursAgo": 10,
+        "claimCheck": { "kind": "report", "stakes": "high", "claims": [{ "text": "Talks held", "supports": ["a", "b", "c"], "contradicts": [] }] }
+      },
+      "members": [
+        { "_id": "a", "sourceId": "thehindu-national", "sourceName": "The Hindu", "trust": 0.9 },
+        { "_id": "b", "sourceId": "pib-hi", "sourceName": "PIB", "trust": 0.95 },
+        { "_id": "c", "sourceId": "toi-top", "sourceName": "The Times of India", "trust": 0.75 }
+      ]
+    },
+    {
+      "name": "Fresh single report from a trusted outlet",
+      "expect": { "min": 60, "max": 74, "label": "medium", "reasons": ["single"] },
+      "story": { "firstSeenHoursAgo": 1, "claimCheck": { "kind": "report", "stakes": "normal", "claims": [{ "text": "x", "supports": ["a"], "contradicts": [] }] } },
+      "members": [{ "_id": "a", "sourceId": "thehindu-national", "sourceName": "The Hindu", "trust": 0.9 }]
+    },
+    {
+      "name": "Low-trust outlet, serious claim, still alone after 8 hours",
+      "expect": { "min": 30, "max": 45, "label": "low", "reasons": ["unconfirmed"] },
+      "story": { "firstSeenHoursAgo": 8, "claimCheck": { "kind": "report", "stakes": "high", "claims": [{ "text": "Communal clash", "supports": ["a"], "contradicts": [] }] } },
+      "members": [{ "_id": "a", "sourceId": "oneindia-tamil", "sourceName": "Oneindia Tamil", "trust": 0.55 }]
+    },
+    {
+      "name": "TOI + ET only: one owner, no corroboration bonus",
+      "expect": { "min": 60, "max": 70, "label": "medium", "reasons": ["single"] },
+      "story": { "firstSeenHoursAgo": 3, "claimCheck": { "kind": "report", "stakes": "normal", "claims": [{ "text": "x", "supports": ["a", "b"], "contradicts": [] }] } },
+      "members": [
+        { "_id": "a", "sourceId": "toi-top", "sourceName": "The Times of India", "trust": 0.75 },
+        { "_id": "b", "sourceId": "et-top", "sourceName": "The Economic Times", "trust": 0.8 }
+      ]
+    },
+    {
+      "name": "Three outlets running the same PTI copy",
+      "expect": { "min": 60, "max": 72, "label": "medium", "reasons": ["single", "wire"] },
+      "story": { "firstSeenHoursAgo": 2 },
+      "members": [
+        { "_id": "a", "sourceId": "ndtv-top", "sourceName": "NDTV", "trust": 0.8, "description": "NEW DELHI (PTI) The government on Monday notified new rules for drones." },
+        { "_id": "b", "sourceId": "amarujala-breaking", "sourceName": "Amar Ujala", "trust": 0.7, "author": "पीटीआई, नई दिल्ली" },
+        { "_id": "c", "sourceId": "hindustantimes-india", "sourceName": "Hindustan Times", "trust": 0.8, "author": "PTI" }
+      ]
+    },
+    {
+      "name": "Two outlets disagree on the death toll at the same time",
+      "expect": { "min": 45, "max": 62, "label": "medium", "reasons": ["disputed"] },
+      "story": {
+        "firstSeenHoursAgo": 2,
+        "claimCheck": { "kind": "report", "stakes": "high", "claims": [{ "text": "12 killed", "supports": ["a"], "contradicts": ["b"], "note": "deaths: 12 vs 40" }] }
+      },
+      "members": [
+        { "_id": "a", "sourceId": "thehindu-national", "sourceName": "The Hindu", "trust": 0.9 },
+        { "_id": "b", "sourceId": "bhaskar-national", "sourceName": "Dainik Bhaskar", "trust": 0.7 }
+      ]
+    },
+    {
+      "name": "Mainstream outlet ran a claim BOOM rated false (repeats it)",
+      "expect": { "min": 1, "max": 8, "label": "false", "reasons": ["factcheck_false"] },
+      "story": {
+        "firstSeenHoursAgo": 5,
+        "claimCheck": { "kind": "report", "stakes": "high", "claims": [{ "text": "RBI introduced plastic notes", "supports": ["a", "b"], "contradicts": [] }] },
+        "factChecks": [{ "relation": "same", "verdict": "false", "publisher": "BOOM", "url": "https://www.boomlive.in/x" }]
+      },
+      "members": [
+        { "_id": "a", "sourceId": "toi-top", "sourceName": "The Times of India", "trust": 0.75 },
+        { "_id": "b", "sourceId": "ndtv-top", "sourceName": "NDTV", "trust": 0.8 }
+      ]
+    },
+    {
+      "name": "Story reporting a debunk is not penalised",
+      "expect": { "min": 60, "max": 80, "reasons": ["reports_factcheck"] },
+      "story": {
+        "firstSeenHoursAgo": 3,
+        "factChecks": [{ "relation": "debunks", "verdict": "false", "publisher": "Newschecker" }, { "relation": "related", "verdict": "false", "publisher": "Factly" }]
+      },
+      "members": [{ "_id": "a", "sourceId": "ndtv-sports", "sourceName": "NDTV Sports", "trust": 0.8 }]
+    },
+    {
+      "name": "Fact-checker rated the repeated claim misleading",
+      "expect": { "min": 20, "max": 30, "label": "low", "reasons": ["factcheck_misleading"] },
+      "story": {
+        "firstSeenHoursAgo": 5,
+        "claimCheck": { "kind": "report", "stakes": "normal", "claims": [{ "text": "x", "supports": ["a", "b", "c"], "contradicts": [] }] },
+        "factChecks": [{ "relation": "same", "verdict": "misleading", "publisher": "Alt News" }]
+      },
+      "members": [
+        { "_id": "a", "sourceId": "thehindu-national", "sourceName": "The Hindu", "trust": 0.9 },
+        { "_id": "b", "sourceId": "ndtv-top", "sourceName": "NDTV", "trust": 0.8 },
+        { "_id": "c", "sourceId": "toi-top", "sourceName": "The Times of India", "trust": 0.75 }
+      ]
+    },
+    {
+      "name": "Opinion piece",
+      "expect": { "min": 50, "max": 80, "label": "opinion" },
+      "story": { "firstSeenHoursAgo": 3, "claimCheck": { "kind": "opinion", "stakes": "normal", "claims": [] } },
+      "members": [{ "_id": "a", "sourceId": "thehindu-national", "sourceName": "The Hindu", "trust": 0.9 }]
+    },
+    {
+      "name": "Reviewer confirmed a single-source story",
+      "expect": { "min": 97, "max": 97, "label": "high", "reasons": ["review_true"] },
+      "story": { "firstSeenHoursAgo": 9, "claimCheck": { "kind": "report", "stakes": "high", "claims": [{ "text": "x", "supports": ["a"], "contradicts": [] }] }, "review": { "verdict": "true" } },
+      "members": [{ "_id": "a", "sourceId": "oneindia-tamil", "sourceName": "Oneindia Tamil", "trust": 0.55 }]
+    },
+    {
+      "name": "Reviewer's false overrides a fact-checker's true",
+      "expect": { "min": 2, "max": 2, "label": "false", "reasons": ["review_false"] },
+      "story": { "firstSeenHoursAgo": 9, "factChecks": [{ "relation": "same", "verdict": "true", "publisher": "Factly" }], "review": { "verdict": "false" } },
+      "members": [{ "_id": "a", "sourceId": "thehindu-national", "sourceName": "The Hindu", "trust": 0.9 }]
+    },
+    {
+      "name": "AI-only doubts stop at the floor (never hidden by automation)",
+      "expect": { "min": 20, "max": 20, "label": "low", "reasons": ["disputed", "unconfirmed"] },
+      "story": {
+        "firstSeenHoursAgo": 12,
+        "claimCheck": { "kind": "report", "stakes": "high", "claims": [{ "text": "x", "supports": ["a"], "contradicts": ["b"], "note": "who attacked" }] },
+        "reports": { "weight": 10, "count": 40 }
+      },
+      "members": [
+        { "_id": "a", "sourceId": "oneindia-tamil", "sourceName": "Oneindia Tamil", "trust": 0.55 },
+        { "_id": "b", "sourceId": "oneindia-telugu", "sourceName": "Oneindia Telugu", "trust": 0.55 }
+      ]
+    },
+    {
+      "name": "True Hindi news only 'related' to a fact-check stays normal",
+      "expect": { "min": 60, "max": 74, "label": "medium" },
+      "story": { "firstSeenHoursAgo": 2, "factChecks": [{ "relation": "related", "verdict": "false", "publisher": "Newschecker" }] },
+      "members": [{ "_id": "a", "sourceId": "bbc-hindi", "sourceName": "BBC Hindi", "trust": 0.9 }]
+    }
+  ]
+}

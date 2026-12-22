@@ -22,6 +22,8 @@ const { classifyItems } = require('../src/modules/ingest/classifier');
 const { clusterPending } = require('../src/modules/stories/clusterer');
 const factchecks = require('../src/modules/verify/factchecks');
 const { claimCheckPending } = require('../src/modules/verify/claims');
+const { matchFactChecks } = require('../src/modules/verify/factcheckMatch');
+const { scorePending } = require('../src/modules/verify/score');
 
 const HOUR = 3600e3;
 
@@ -59,6 +61,11 @@ function readConfig(env = process.env) {
         verifyPerRunCap: num(env.VERIFY_PER_RUN_CAP, 12),
         verifyBatchSize: num(env.VERIFY_BATCH_SIZE, 5),
         verifyRpm: num(env.VERIFY_RPM, 10),
+        // Fact-check matching: LLM confirmation calls (8 pairs each) and Google API queries.
+        factmatchDailyBudget: num(env.FACTMATCH_DAILY_BUDGET, 40),
+        factmatchPerRunCap: num(env.FACTMATCH_PER_RUN_CAP, 4),
+        factmatchMinCos: num(env.FACTMATCH_MIN_COS, 0.8),
+        factcheckApiPerRun: num(env.FACTCHECK_API_PER_RUN, 10),
     };
 }
 
@@ -189,6 +196,26 @@ async function claimsStep({ Article, cfg, now = new Date(), usage = { getUsage, 
     return { usedToday: used + res.calls, allowance, ...res };
 }
 
+/**
+ * Match stories against published fact-checks; confirm candidate pairs within budget.
+ * @returns {Promise<object>} summary
+ */
+async function factMatchStep({ Article, cfg, now = new Date(), usage = { getUsage, addUsage }, match = matchFactChecks }) {
+    const used = await usage.getUsage('factmatch', { now });
+    const confirmAllowance = runAllowance({
+        dailyBudget: cfg.factmatchDailyBudget,
+        used,
+        minuteOfDay: quotaClock(now).minuteOfDay,
+        intervalMin: cfg.intervalMin,
+        perRunCap: cfg.factmatchPerRunCap,
+    });
+    const res = await match({
+        Article, now, confirmAllowance, minCos: cfg.factmatchMinCos, apiQueries: cfg.factcheckApiPerRun, model: cfg.verifyModel,
+    });
+    await usage.addUsage('factmatch', res.calls, { now });
+    return { usedToday: used + res.calls, allowance: confirmAllowance, ...res };
+}
+
 async function run({ dryRun = false, cfg = readConfig(), log = console.log } = {}) {
     const started = Date.now();
     const now = new Date();
@@ -230,6 +257,9 @@ async function run({ dryRun = false, cfg = readConfig(), log = console.log } = {
             crossLangThreshold: cfg.clusterCrossLang,
         });
         summary.claims = await claimsStep({ Article, cfg, now });
+        summary.factMatch = await factMatchStep({ Article, cfg, now });
+        // Plain rules, no LLM: every recent story and loose article gets a credibility score.
+        summary.credibility = await scorePending({ Article, now });
         // Push notifications need fresh stories, so they run last. No-op without FCM credentials.
         summary.notify = await require('./notify').runNotifications({ now, log });
     }
@@ -249,4 +279,4 @@ if (require.main === module) {
         });
 }
 
-module.exports = { run, embedPending, classifyPending, factCheckStep, claimsStep, readConfig };
+module.exports = { run, embedPending, classifyPending, factCheckStep, claimsStep, factMatchStep, readConfig };
