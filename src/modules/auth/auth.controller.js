@@ -271,6 +271,49 @@ const forgotPassword = async (req, res) => {
     }
 };
 
+const RESET_ERRORS = {
+    invalid: 'Invalid or expired password reset token',
+    expired: 'Password reset token has expired',
+    locked: 'Too many incorrect attempts. Please request a new code.'
+};
+
+// Check a reset code without using it, so the app can confirm the code
+// before asking for the new password.
+const verifyResetOtp = async (req, res) => {
+    try {
+        const { email, token } = req.body;
+
+        if (!email || !token) {
+            return res.status(400).json({
+                success: false,
+                message: 'Email and token are required'
+            });
+        }
+
+        const user = await User.findOne({ email });
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: 'User not found with this email'
+            });
+        }
+
+        const check = await user.checkPasswordResetToken(String(token));
+        if (check !== 'ok') {
+            await user.save(); // keeps the wrong-guess count
+            return res.status(400).json({ success: false, message: RESET_ERRORS[check] });
+        }
+
+        return res.status(200).json({ success: true, message: 'Code verified' });
+    } catch (error) {
+        console.error('Verify reset code error:', error.message);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to verify the code'
+        });
+    }
+};
+
 // Reset password
 const resetPassword = async (req, res) => {
     try {
@@ -291,25 +334,16 @@ const resetPassword = async (req, res) => {
             });
         }
 
-        const isValidToken = await user.comparePasswordResetToken(token);
-
-        if (!isValidToken) {
-            return res.status(400).json({
-                success: false,
-                message: 'Invalid or expired password reset token'
-            });
-        }
-
-        if (Date.now() > user.passwordResetExpires) {
-            return res.status(400).json({
-                success: false,
-                message: 'Password reset token has expired'
-            });
+        const check = await user.checkPasswordResetToken(String(token));
+        if (check !== 'ok') {
+            await user.save(); // keeps the wrong-guess count
+            return res.status(400).json({ success: false, message: RESET_ERRORS[check] });
         }
 
         user.password = newPassword;
         user.passwordResetToken = undefined;
         user.passwordResetExpires = undefined;
+        user.passwordResetAttempts = 0;
         await user.save();
 
         await sendEmail({
@@ -534,6 +568,7 @@ module.exports = {
     login,
     logout,
     forgotPassword,
+    verifyResetOtp,
     resetPassword,
     getCurrentUser,
     verifyEmail,
