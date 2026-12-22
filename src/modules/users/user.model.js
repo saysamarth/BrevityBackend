@@ -38,6 +38,7 @@ const userSchema = new mongoose.Schema({
     emailVerificationToken: String,
     passwordResetToken: String,
     passwordResetExpires: Date,
+    passwordResetAttempts: { type: Number, default: 0 },
     loginAttempts: {
         type: Number,
         default: 0
@@ -130,12 +131,30 @@ userSchema.methods.generatePasswordResetToken = async function () {
     const salt = await bcrypt.genSalt(parseInt(process.env.BCRYPT_ROUNDS) || 12);
     this.passwordResetToken = await bcrypt.hash(rawToken, salt);
     this.passwordResetExpires = Date.now() + 3600000; // 1 hour
+    this.passwordResetAttempts = 0;
     return rawToken; // Return the raw token for sending in email
 };
 
 // Instance method to verify password reset token
 userSchema.methods.comparePasswordResetToken = async function (token) {
     return await bcrypt.compare(token, this.passwordResetToken);
+}
+
+const MAX_RESET_ATTEMPTS = 5;
+
+// Checks a reset code and counts wrong guesses (the caller saves the user).
+// A 6 digit code only has a million values, so a code stops working after
+// MAX_RESET_ATTEMPTS wrong tries and the user has to ask for a new one.
+// Returns 'ok' | 'invalid' | 'expired' | 'locked'.
+userSchema.methods.checkPasswordResetToken = async function (token) {
+    if (!this.passwordResetToken || !this.passwordResetExpires) return 'invalid';
+    if (Date.now() > this.passwordResetExpires) return 'expired';
+    if ((this.passwordResetAttempts || 0) >= MAX_RESET_ATTEMPTS) return 'locked';
+    if (typeof token !== 'string' || !(await bcrypt.compare(token, this.passwordResetToken))) {
+        this.passwordResetAttempts = (this.passwordResetAttempts || 0) + 1;
+        return 'invalid';
+    }
+    return 'ok';
 }
 
 // Instance method to generate email verification token

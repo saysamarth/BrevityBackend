@@ -7,6 +7,7 @@ const {
     logout,
     getCurrentUser,
     forgotPassword,
+    verifyResetOtp,
     resetPassword,
     verifyEmail,
     resendVerification,
@@ -26,6 +27,7 @@ router.get('/verify-email', verifyEmail);
 router.post('/login', login);
 
 router.post('/forgot-password', forgotPassword);
+router.post('/verify-reset-otp', verifyResetOtp);
 router.post('/reset-password', resetPassword);
 
 router.post('/logout', authMiddleware, logout);
