@@ -1,9 +1,10 @@
 const Article = require('../news/article.model');
 const { toApiArticle } = require('../feed/feed.controller');
 const { searchArticleIds } = require('./search.service');
+const gate = require('../verify/gate');
 
 const LANG_RE = /^[a-z]{2,3}$/;
-const FIELDS = '_id title description url urlToImage publishedAt sourceId sourceName author content lang category region state city scope entities storyId';
+const FIELDS = '_id title description url urlToImage publishedAt sourceId sourceName author content lang category region state city scope entities storyId credibility';
 
 /** Validate query params. Throws {status:400}. */
 function parseSearchQuery(query = {}) {
@@ -36,7 +37,7 @@ async function searchFeed(req, res, next) {
             dailyBudget: Number(process.env.SEARCH_EMBED_DAILY_BUDGET) || 150,
         });
         const pageIds = ids.slice((p.page - 1) * p.pageSize, p.page * p.pageSize);
-        const docs = await Article.find({ _id: { $in: pageIds } }).select(FIELDS).lean();
+        const docs = await Article.find({ _id: { $in: pageIds }, ...gate.visibleFilter() }).select(FIELDS).lean();
         const byId = new Map(docs.map((d) => [String(d._id), d]));
         res.set('Cache-Control', 'public, max-age=300, s-maxage=300, stale-while-revalidate=900');
         return res.json({

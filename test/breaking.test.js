@@ -5,7 +5,7 @@ const { runNotifications } = require('../jobs/notify');
 
 const NOW = new Date('2026-12-22T06:30:00Z'); // 12:00 IST, outside quiet hours
 const HOUR = 3600e3;
-const CFG = { minSources: 5, minVelocity: 0.8, maxAgeHours: 8, perDay: 3, perRun: 1 };
+const CFG = { minSources: 5, minVelocity: 0.8, maxAgeHours: 8, perDay: 3, perRun: 1, minCredibility: 70 };
 
 test('readBreakingConfig: defaults and env overrides', () => {
     assert.deepEqual(readBreakingConfig({}), CFG);

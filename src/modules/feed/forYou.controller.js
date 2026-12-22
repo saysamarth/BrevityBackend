@@ -12,11 +12,12 @@ const Profile = require('../personalization/profile.model');
 const { toApiArticle } = require('./feed.controller');
 const { gatherCandidates } = require('./candidates');
 const { rank } = require('./ranker');
+const gate = require('../verify/gate');
 
 const MAX_PAGE_SIZE = 30;
 const RANKING_SIZE = 100;
 const RANKING_TTL_MS = 30 * 60e3;
-const FIELDS = '_id title description url urlToImage publishedAt sourceId sourceName author content lang category region state city scope entities storyId';
+const FIELDS = '_id title description url urlToImage publishedAt sourceId sourceName author content lang category region state city scope entities storyId credibility';
 
 async function buildRanking({ userId, profile, now }) {
     const langs = profile.prefs?.langs?.length ? profile.prefs.langs : ['en'];
@@ -46,7 +47,8 @@ async function getForYouFeed(req, res, next) {
         const reasons = (lastFeed.reasons || []).slice(start, start + pageSize).map((r) => {
             try { return JSON.parse(r); } catch { return null; }
         });
-        const docs = await Article.find({ _id: { $in: pageIds } }).select(FIELDS).lean();
+        // The ranking is cached for 30 min; drop anything rated false since.
+        const docs = await Article.find({ _id: { $in: pageIds }, ...gate.visibleFilter() }).select(FIELDS).lean();
         const byId = new Map(docs.map((d) => [String(d._id), d]));
         const articles = pageIds
             .map((id, i) => byId.get(id) && { ...toApiArticle(byId.get(id)), reason: reasons[i] })

@@ -13,9 +13,10 @@
  * publishers and muted categories.
  */
 const { VECTOR_INDEX_NAME } = require('../ingest/vectorIndex');
+const gate = require('../verify/gate');
 
 const HOUR = 3600e3;
-const FIELDS = '+embedding _id title description url urlToImage publishedAt sourceId sourceName author content lang category region state city scope entities storyId trust';
+const FIELDS = '+embedding _id title description url urlToImage publishedAt sourceId sourceName author content lang category region state city scope entities storyId trust credibility';
 
 const topKeys = (kv, n) => (kv || []).filter((x) => x.v > 0.5).sort((a, b) => b.v - a.v).slice(0, n).map((x) => x.k);
 
@@ -26,6 +27,7 @@ async function gatherCandidates({ profile, langs, now = new Date(), Article, Sto
         lang: { $in: langs },
         publishedAt: { $gte: since, $lte: now },
         urlToImage: { $nin: [null, ''] },
+        ...gate.visibleFilter(),
     };
     const idsOf = (q, sort, limit) => Article.find(q).sort(sort).limit(limit).select('_id').lean();
     const latest = { publishedAt: -1 };

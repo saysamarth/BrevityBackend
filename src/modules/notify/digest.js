@@ -5,6 +5,7 @@
  * Tapping it opens For You.
  */
 const { sendToUser, tally } = require('./notify.service');
+const gate = require('../verify/gate');
 const { withDefaults, localHour, localDay } = require('./settings');
 const { trendScore } = require('../stories/story.controller');
 const { userLangs, cardFor } = require('./breaking');
@@ -40,6 +41,8 @@ function pickForUser({ stories, membersByStory, profile, langs, now, n = ITEMS }
     const picked = [];
     for (const s of stories) {
         if (s.category && muted.has(s.category)) continue;
+        // The digest is our pick of the day: only well-supported stories once enforcement is on.
+        if (!gate.pushWorthy(s, { minScore: 60 })) continue;
         const members = (membersByStory.get(String(s._id)) || []).filter((a) => !hidden.has(a.sourceName));
         const card = cardFor(members, langs);
         if (!card) continue;

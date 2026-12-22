@@ -20,7 +20,7 @@ const HISTORY_MESSAGES = 10;
 const THREAD_TTL_DAYS = 30;
 const SAME_STORY_MAX = 4;
 const RELATED_MAX = 3;
-const SOURCE_FIELDS = '_id title description content sourceName url urlToImage publishedAt lang storyId';
+const SOURCE_FIELDS = '_id title description content sourceName url urlToImage publishedAt lang storyId credibility';
 
 const cacheSchema = new mongoose.Schema(
     { _id: String, content: String, citations: Array, followUps: [String], expiresAt: { type: Date, index: { expireAfterSeconds: 0 } } },
@@ -48,6 +48,18 @@ async function countUsage(userId, { usage = { addUsage }, now = new Date() } = {
 }
 
 /** [1] + same story + related, deduplicated. */
+/** How well-supported the article is, for the assistant (only once scores are shown to readers). */
+async function verificationNote(main) {
+    const gate = require('../verify/gate');
+    if (!gate.showing()) return undefined;
+    const story = main.storyId
+        ? await require('../stories/story.model').findById(main.storyId).select('verification').lean()
+        : null;
+    const v = story?.verification || main.credibility;
+    if (!v?.score) return undefined;
+    return { score: v.score, label: v.label, reasons: (v.reasons || []).map((r) => r.text).slice(0, 4) };
+}
+
 async function gatherSources(thread, { Article = require('../news/article.model') } = {}) {
     const main = thread.articleId
         ? await Article.findById(thread.articleId).select(`${SOURCE_FIELDS} +embedding`).lean()
@@ -64,6 +76,7 @@ async function gatherSources(thread, { Article = require('../news/article.model'
     };
     const sources = [first];
     if (!main) return sources;
+    first.verification = await verificationNote(main);
 
     const used = new Set([String(main._id)]);
     const usedTitles = new Set([first.title?.toLowerCase()]);

@@ -4,6 +4,7 @@
  * push the newest article. At most one update per story per user per day.
  */
 const { sendToUser, tally } = require('./notify.service');
+const gate = require('../verify/gate');
 const { withDefaults, localDay } = require('./settings');
 const { userLangs, cardFor } = require('./breaking');
 
@@ -67,7 +68,7 @@ function planUpdates({ fresh, members, events }) {
 
 async function sendStoryUpdates({ now = new Date(), cfg = readStoryUpdateConfig(), pusher, m, log = () => {} }) {
     const { Article, Event, Device, Profile, Settings } = m;
-    const fresh = await Article.find({ ingestedAt: { $gte: new Date(now.getTime() - cfg.lookbackHours * HOUR) }, storyId: { $ne: null } })
+    const fresh = await Article.find({ ingestedAt: { $gte: new Date(now.getTime() - cfg.lookbackHours * HOUR) }, storyId: { $ne: null }, ...gate.visibleFilter() })
         .select(CARD_FIELDS)
         .lean();
     if (!fresh.length) return { plans: 0 };

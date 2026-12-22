@@ -2,7 +2,7 @@
  * For You ranker: pure functions (no I/O), so every rule is unit-tested.
  *
  *   score = 0.45·like(posVec) − 0.25·like(negVec) + 0.15·freshness + 0.10·storyHeat
- *         + 0.05·trust + affinity boosts (category, publisher, entities, home state)
+ *         + 0.10·credibility + affinity boosts (category, publisher, entities, home state)
  *
  * then a greedy MMR re-rank that trades score against similarity to what is
  * already picked, with hard diversity rules (one article per story, caps per
@@ -20,7 +20,8 @@ const DEFAULT_WEIGHTS = {
     neg: 0.25,
     fresh: 0.15,
     heat: 0.1,
-    trust: 0.05,
+    // Credibility score (src/modules/verify/score.js) as 0..1; outlet trust when unscored.
+    credibility: 0.1,
     category: 0.06,
     source: 0.03,
     entity: 0.05,
@@ -82,7 +83,7 @@ function scoreCandidate(c, profile, { now = new Date(), weights = DEFAULT_WEIGHT
         neg: likeness(profile.negVec, c.embedding, options, norms.neg),
         fresh: 0.5 ** (ageH / options.freshHalfLifeH),
         heat: story ? Math.min(1, (story.sourceCount - 1) / 5) * 0.5 ** (Math.max(0, (now - new Date(story.lastSeen)) / HOUR) / 24) : 0,
-        trust: c.trust ?? 0.7,
+        credibility: c.credibility?.score !== undefined ? c.credibility.score / 100 : (c.trust ?? 0.7),
         category: Math.tanh(kvGet(profile.categoryAff, c.category) / 5),
         source: Math.tanh(kvGet(profile.sourceAff, c.sourceName) / 5),
         entity: Math.tanh(entityAff / 5),
@@ -92,7 +93,7 @@ function scoreCandidate(c, profile, { now = new Date(), weights = DEFAULT_WEIGHT
         - weights.neg * Math.max(0, parts.neg)
         + weights.fresh * parts.fresh
         + weights.heat * parts.heat
-        + weights.trust * parts.trust
+        + weights.credibility * parts.credibility
         + weights.category * parts.category
         + weights.source * parts.source
         + weights.entity * parts.entity
