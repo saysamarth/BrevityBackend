@@ -33,12 +33,15 @@ function validateSourceConfigs(configs) {
     const ids = new Set();
     configs.forEach((c, i) => {
         const at = `sources[${i}]${c?.id ? ` (${c.id})` : ''}`;
-        for (const key of ['id', 'name', 'url', 'lang']) {
+        // owner: the company behind the outlet. Sister outlets (TOI + ET, HT + Mint,
+        // every BBC language service) share one, so they count as one confirmation.
+        for (const key of ['id', 'name', 'url', 'lang', 'owner']) {
             if (!c?.[key]) problems.push(`${at}: missing "${key}"`);
         }
         if (c?.id && ids.has(c.id)) problems.push(`${at}: duplicate id`);
         if (c?.id) ids.add(c.id);
         if (c?.id && !/^[a-z0-9-]+$/.test(c.id)) problems.push(`${at}: id must be kebab-case`);
+        if (c?.owner && !/^[a-z0-9-]+$/.test(c.owner)) problems.push(`${at}: owner must be kebab-case`);
         if (c?.url && !/^https:\/\//.test(c.url)) problems.push(`${at}: url must be https`);
         if (c?.lang && !LANG_RE.test(c.lang)) problems.push(`${at}: lang must be ISO 639 code`);
         if (c?.type && !FACTORIES[c.type]) problems.push(`${at}: unknown type "${c.type}"`);
@@ -54,6 +57,15 @@ function loadSourceConfigs(file = DEFAULT_CONFIG_PATH) {
     const problems = validateSourceConfigs(configs);
     if (problems.length) throw new Error(`Invalid sources config:\n  ${problems.join('\n  ')}`);
     return configs;
+}
+
+/**
+ * sourceId → owner group for every configured source (disabled ones too, since
+ * their older articles may still be in stories).
+ * @returns {Map<string,string>}
+ */
+function ownerMap(configs = loadSourceConfigs()) {
+    return new Map(configs.map((c) => [c.id, c.owner]));
 }
 
 /** Build NewsSource instances from config entries; disabled entries are skipped. */
@@ -98,5 +110,6 @@ module.exports = {
     fetchAll,
     loadSourceConfigs,
     validateSourceConfigs,
+    ownerMap,
     availableTypes: Object.keys(FACTORIES),
 };

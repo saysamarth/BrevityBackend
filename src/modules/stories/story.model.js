@@ -14,6 +14,10 @@ const storySchema = new mongoose.Schema(
         articleCount: { type: Number, default: 0 },
         sourceCount: { type: Number, default: 0 }, // distinct publishers (by sourceName)
         sourceIds: { type: [String], default: undefined },
+        // Independent voices: sister outlets (one owner) and wire copies (PTI, ANI…)
+        // collapse into one (src/modules/verify/independence.js).
+        independentSources: { type: Number },
+        voices: { type: [String], default: undefined }, // e.g. ["ht-media", "wire:pti"]
         langs: { type: [String], default: undefined },
         firstSeen: { type: Date }, // earliest member publishedAt
         lastSeen: { type: Date }, // latest member publishedAt

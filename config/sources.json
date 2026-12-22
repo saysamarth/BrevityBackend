@@ -7,7 +7,8 @@
     "lang": "en",
     "region": "IN",
     "category": "national",
-    "trust": 0.9
+    "trust": 0.9,
+    "owner": "the-hindu-group"
   },
   {
     "id": "thehindu-business",
@@ -17,7 +18,8 @@
     "lang": "en",
     "region": "IN",
     "category": "business",
-    "trust": 0.9
+    "trust": 0.9,
+    "owner": "the-hindu-group"
   },
   {
     "id": "thehindu-sport",
@@ -27,7 +29,8 @@
     "lang": "en",
     "region": "IN",
     "category": "sports",
-    "trust": 0.9
+    "trust": 0.9,
+    "owner": "the-hindu-group"
   },
   {
     "id": "thehindu-tech",
@@ -37,7 +40,8 @@
     "lang": "en",
     "region": "IN",
     "category": "technology",
-    "trust": 0.9
+    "trust": 0.9,
+    "owner": "the-hindu-group"
   },
   {
     "id": "indianexpress-india",
@@ -48,6 +52,7 @@
     "region": "IN",
     "category": "national",
     "trust": 0.85,
+    "owner": "indian-express",
     "userAgent": "browser",
     "enabled": false,
     "note": "403 from GitHub Actions IPs even with a browser UA (IP block, Dec 2026)"
@@ -61,6 +66,7 @@
     "region": "IN",
     "category": "technology",
     "trust": 0.85,
+    "owner": "indian-express",
     "userAgent": "browser",
     "enabled": false,
     "note": "403 from GitHub Actions IPs even with a browser UA (IP block, Dec 2026)"
@@ -73,7 +79,8 @@
     "lang": "en",
     "region": "IN",
     "category": "general",
-    "trust": 0.8
+    "trust": 0.8,
+    "owner": "ndtv"
   },
   {
     "id": "ndtv-sports",
@@ -83,7 +90,8 @@
     "lang": "en",
     "region": "IN",
     "category": "sports",
-    "trust": 0.8
+    "trust": 0.8,
+    "owner": "ndtv"
   },
   {
     "id": "hindustantimes-india",
@@ -93,7 +101,8 @@
     "lang": "en",
     "region": "IN",
     "category": "national",
-    "trust": 0.8
+    "trust": 0.8,
+    "owner": "ht-media"
   },
   {
     "id": "toi-top",
@@ -103,7 +112,8 @@
     "lang": "en",
     "region": "IN",
     "category": "general",
-    "trust": 0.75
+    "trust": 0.75,
+    "owner": "times-group"
   },
   {
     "id": "livemint-news",
@@ -113,7 +123,8 @@
     "lang": "en",
     "region": "IN",
     "category": "business",
-    "trust": 0.85
+    "trust": 0.85,
+    "owner": "ht-media"
   },
   {
     "id": "et-top",
@@ -123,7 +134,8 @@
     "lang": "en",
     "region": "IN",
     "category": "business",
-    "trust": 0.8
+    "trust": 0.8,
+    "owner": "times-group"
   },
   {
     "id": "businessline",
@@ -133,7 +145,8 @@
     "lang": "en",
     "region": "IN",
     "category": "business",
-    "trust": 0.85
+    "trust": 0.85,
+    "owner": "the-hindu-group"
   },
   {
     "id": "espncricinfo",
@@ -143,7 +156,8 @@
     "lang": "en",
     "region": "IN",
     "category": "sports",
-    "trust": 0.85
+    "trust": 0.85,
+    "owner": "espn"
   },
   {
     "id": "gadgets360",
@@ -153,7 +167,8 @@
     "lang": "en",
     "region": "IN",
     "category": "technology",
-    "trust": 0.7
+    "trust": 0.7,
+    "owner": "gadgets360"
   },
   {
     "id": "thehindu-entertainment",
@@ -163,7 +178,8 @@
     "lang": "en",
     "region": "IN",
     "category": "entertainment",
-    "trust": 0.9
+    "trust": 0.9,
+    "owner": "the-hindu-group"
   },
   {
     "id": "indianexpress-entertainment",
@@ -174,6 +190,7 @@
     "region": "IN",
     "category": "entertainment",
     "trust": 0.85,
+    "owner": "indian-express",
     "userAgent": "browser",
     "enabled": false,
     "note": "403 from GitHub Actions IPs even with a browser UA (IP block, Dec 2026)"
@@ -186,7 +203,8 @@
     "lang": "en",
     "region": "IN",
     "category": "entertainment",
-    "trust": 0.8
+    "trust": 0.8,
+    "owner": "ht-media"
   },
   {
     "id": "thehindu-health",
@@ -196,7 +214,8 @@
     "lang": "en",
     "region": "IN",
     "category": "health",
-    "trust": 0.9
+    "trust": 0.9,
+    "owner": "the-hindu-group"
   },
   {
     "id": "indianexpress-health",
@@ -207,6 +226,7 @@
     "region": "IN",
     "category": "health",
     "trust": 0.85,
+    "owner": "indian-express",
     "userAgent": "browser",
     "enabled": false,
     "note": "403 from GitHub Actions IPs even with a browser UA (IP block, Dec 2026)"
@@ -220,6 +240,7 @@
     "region": "IN",
     "category": "politics",
     "trust": 0.85,
+    "owner": "indian-express",
     "userAgent": "browser",
     "enabled": false,
     "note": "403 from GitHub Actions IPs even with a browser UA (IP block, Dec 2026)"
@@ -232,7 +253,8 @@
     "lang": "en",
     "region": "IN",
     "category": "world",
-    "trust": 0.9
+    "trust": 0.9,
+    "owner": "the-hindu-group"
   },
   {
     "id": "pib-en",
@@ -243,6 +265,7 @@
     "region": "IN",
     "category": "government",
     "trust": 0.95,
+    "owner": "govt-india",
     "userAgent": "browser",
     "enabled": false,
     "note": "Lang=1 currently serves the same Hindi feed as pib-hi (Dec 2026)"
@@ -256,6 +279,7 @@
     "region": "IN",
     "category": "government",
     "trust": 0.95,
+    "owner": "govt-india",
     "userAgent": "browser",
     "ogImage": false,
     "note": "Release pages are slow iframes with no og:image"
@@ -268,7 +292,8 @@
     "lang": "hi",
     "region": "IN",
     "category": "general",
-    "trust": 0.9
+    "trust": 0.9,
+    "owner": "bbc"
   },
   {
     "id": "amarujala-breaking",
@@ -278,7 +303,8 @@
     "lang": "hi",
     "region": "IN",
     "category": "general",
-    "trust": 0.7
+    "trust": 0.7,
+    "owner": "amar-ujala"
   },
   {
     "id": "bhaskar-national",
@@ -288,7 +314,8 @@
     "lang": "hi",
     "region": "IN",
     "category": "national",
-    "trust": 0.7
+    "trust": 0.7,
+    "owner": "db-corp"
   },
   {
     "id": "bbc-marathi",
@@ -298,7 +325,8 @@
     "lang": "mr",
     "region": "IN-MH",
     "category": "general",
-    "trust": 0.9
+    "trust": 0.9,
+    "owner": "bbc"
   },
   {
     "id": "oneindia-marathi",
@@ -309,6 +337,7 @@
     "region": "IN-MH",
     "category": "general",
     "trust": 0.55,
+    "owner": "oneindia",
     "enabled": false,
     "note": "Cloudflare challenge blocks automated fetches (Dec 2026)"
   },
@@ -320,7 +349,8 @@
     "lang": "bn",
     "region": "BD",
     "category": "general",
-    "trust": 0.9
+    "trust": 0.9,
+    "owner": "bbc"
   },
   {
     "id": "oneindia-bengali",
@@ -331,6 +361,7 @@
     "region": "IN-WB",
     "category": "general",
     "trust": 0.55,
+    "owner": "oneindia",
     "enabled": false,
     "note": "Cloudflare challenge blocks automated fetches (Dec 2026)"
   },
@@ -342,7 +373,8 @@
     "lang": "ta",
     "region": "IN-TN",
     "category": "general",
-    "trust": 0.9
+    "trust": 0.9,
+    "owner": "bbc"
   },
   {
     "id": "oneindia-tamil",
@@ -352,7 +384,8 @@
     "lang": "ta",
     "region": "IN-TN",
     "category": "general",
-    "trust": 0.55
+    "trust": 0.55,
+    "owner": "oneindia"
   },
   {
     "id": "bbc-telugu",
@@ -362,7 +395,8 @@
     "lang": "te",
     "region": "IN",
     "category": "general",
-    "trust": 0.9
+    "trust": 0.9,
+    "owner": "bbc"
   },
   {
     "id": "oneindia-telugu",
@@ -372,7 +406,8 @@
     "lang": "te",
     "region": "IN",
     "category": "general",
-    "trust": 0.55
+    "trust": 0.55,
+    "owner": "oneindia"
   },
   {
     "id": "oneindia-kannada",
@@ -382,7 +417,8 @@
     "lang": "kn",
     "region": "IN-KA",
     "category": "general",
-    "trust": 0.55
+    "trust": 0.55,
+    "owner": "oneindia"
   },
   {
     "id": "mathrubhumi",
@@ -392,7 +428,8 @@
     "lang": "ml",
     "region": "IN-KL",
     "category": "general",
-    "trust": 0.8
+    "trust": 0.8,
+    "owner": "mathrubhumi"
   },
   {
     "id": "oneindia-malayalam",
@@ -402,7 +439,8 @@
     "lang": "ml",
     "region": "IN-KL",
     "category": "general",
-    "trust": 0.55
+    "trust": 0.55,
+    "owner": "oneindia"
   },
   {
     "id": "bbc-gujarati",
@@ -412,7 +450,8 @@
     "lang": "gu",
     "region": "IN-GJ",
     "category": "general",
-    "trust": 0.9
+    "trust": 0.9,
+    "owner": "bbc"
   },
   {
     "id": "oneindia-gujarati",
@@ -423,6 +462,7 @@
     "region": "IN-GJ",
     "category": "general",
     "trust": 0.55,
+    "owner": "oneindia",
     "enabled": false,
     "note": "Cloudflare challenge blocks automated fetches (Dec 2026)"
   },
@@ -434,6 +474,7 @@
     "lang": "pa",
     "region": "IN-PB",
     "category": "general",
-    "trust": 0.9
+    "trust": 0.9,
+    "owner": "bbc"
   }
 ]
