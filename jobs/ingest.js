@@ -21,6 +21,7 @@ const { fillMissingImages } = require('../src/modules/ingest/ogImage');
 const { classifyItems } = require('../src/modules/ingest/classifier');
 const { clusterPending } = require('../src/modules/stories/clusterer');
 const factchecks = require('../src/modules/verify/factchecks');
+const { claimCheckPending } = require('../src/modules/verify/claims');
 
 const HOUR = 3600e3;
 
@@ -52,6 +53,12 @@ function readConfig(env = process.env) {
         // LLM calls (batches of 15 headlines) for pages without ClaimReview markup.
         factcheckLlmDailyBudget: num(env.FACTCHECK_LLM_DAILY_BUDGET, 24),
         factcheckLlmPerRunCap: num(env.FACTCHECK_LLM_PER_RUN_CAP, 3),
+        // Claim check (src/modules/verify/claims.js): LLM calls, each covering verifyBatchSize stories.
+        verifyModel: env.VERIFY_MODEL || env.CLASSIFY_MODEL || 'gemini-flash-lite-latest',
+        verifyDailyBudget: num(env.VERIFY_DAILY_BUDGET, 150),
+        verifyPerRunCap: num(env.VERIFY_PER_RUN_CAP, 12),
+        verifyBatchSize: num(env.VERIFY_BATCH_SIZE, 5),
+        verifyRpm: num(env.VERIFY_RPM, 10),
     };
 }
 
@@ -162,6 +169,26 @@ async function factCheckStep({ cfg, now = new Date(), items, usage = { getUsage,
     return { ...store, ...resolved, embedded: embedded.embedded, embedErrors: embedded.errors };
 }
 
+/**
+ * Check story claims across outlets within today's call budget.
+ * @returns {Promise<object>} summary
+ */
+async function claimsStep({ Article, cfg, now = new Date(), usage = { getUsage, addUsage }, check }) {
+    const used = await usage.getUsage('verify', { now });
+    const allowance = runAllowance({
+        dailyBudget: cfg.verifyDailyBudget,
+        used,
+        minuteOfDay: quotaClock(now).minuteOfDay,
+        intervalMin: cfg.intervalMin,
+        perRunCap: cfg.verifyPerRunCap,
+    });
+    const res = await claimCheckPending({
+        Article, now, allowance, batchSize: cfg.verifyBatchSize, model: cfg.verifyModel, requestsPerMinute: cfg.verifyRpm, ...(check ? { check } : {}),
+    });
+    await usage.addUsage('verify', res.calls, { now });
+    return { usedToday: used + res.calls, allowance, ...res };
+}
+
 async function run({ dryRun = false, cfg = readConfig(), log = console.log } = {}) {
     const started = Date.now();
     const now = new Date();
@@ -202,6 +229,7 @@ async function run({ dryRun = false, cfg = readConfig(), log = console.log } = {
             sameLangThreshold: cfg.clusterSameLang,
             crossLangThreshold: cfg.clusterCrossLang,
         });
+        summary.claims = await claimsStep({ Article, cfg, now });
         // Push notifications need fresh stories, so they run last. No-op without FCM credentials.
         summary.notify = await require('./notify').runNotifications({ now, log });
     }
@@ -221,4 +249,4 @@ if (require.main === module) {
         });
 }
 
-module.exports = { run, embedPending, classifyPending, factCheckStep, readConfig };
+module.exports = { run, embedPending, classifyPending, factCheckStep, claimsStep, readConfig };

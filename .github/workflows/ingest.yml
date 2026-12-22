@@ -23,7 +23,7 @@ permissions:
 jobs:
   ingest:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -51,6 +51,9 @@ jobs:
           CLASSIFY_PER_RUN_CAP: ${{ vars.CLASSIFY_PER_RUN_CAP }}
           FACTCHECK_PER_RUN: ${{ vars.FACTCHECK_PER_RUN }}
           FACTCHECK_LLM_DAILY_BUDGET: ${{ vars.FACTCHECK_LLM_DAILY_BUDGET }}
+          VERIFY_MODEL: ${{ vars.VERIFY_MODEL }}
+          VERIFY_DAILY_BUDGET: ${{ vars.VERIFY_DAILY_BUDGET }}
+          VERIFY_PER_RUN_CAP: ${{ vars.VERIFY_PER_RUN_CAP }}
           BREAKING_MIN_SOURCES: ${{ vars.BREAKING_MIN_SOURCES }}
           BREAKING_MIN_VELOCITY: ${{ vars.BREAKING_MIN_VELOCITY }}
           BREAKING_PER_DAY: ${{ vars.BREAKING_PER_DAY }}

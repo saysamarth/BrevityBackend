@@ -23,6 +23,26 @@ const storySchema = new mongoose.Schema(
         lastSeen: { type: Date }, // latest member publishedAt
         // Distinct publishers per hour over the last VELOCITY_WINDOW_H at recompute time.
         velocity: { type: Number, default: 0 },
+        // Layer-1 claim check (src/modules/verify/claims.js): the story's core claims and
+        // which member articles support or contradict each. hash = member set it was run on.
+        claimCheck: {
+            type: new mongoose.Schema({
+                hash: String,
+                checkedAt: Date,
+                kind: { type: String, enum: ['report', 'opinion', 'analysis', 'other'] },
+                stakes: { type: String, enum: ['high', 'normal'] },
+                claims: [{
+                    _id: false,
+                    text: String,
+                    supports: { type: [String], default: undefined }, // article ids
+                    contradicts: { type: [String], default: undefined },
+                    note: String,
+                    // contradiction explained by a later report updating the facts
+                    updated: Boolean,
+                }],
+            }, { _id: false }),
+            default: undefined,
+        },
         updatedAt: { type: Date },
         breakingAt: { type: Date }, // set once when a breaking-news push went out
         expiresAt: { type: Date }, // TTL, pushed forward while the story is active
