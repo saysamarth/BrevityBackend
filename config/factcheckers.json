@@ -1,0 +1,89 @@
+[
+  {
+    "id": "boom-en",
+    "type": "rss",
+    "name": "BOOM",
+    "url": "https://www.boomlive.in/category/fact-check/google_feeds.xml",
+    "lang": "en",
+    "owner": "boom",
+    "userAgent": "browser",
+    "note": "IFCN signatory. Rejects non-browser user agents (403)."
+  },
+  {
+    "id": "boom-hi",
+    "type": "rss",
+    "name": "BOOM",
+    "url": "https://hindi.boomlive.in/category/fact-check/google_feeds.xml",
+    "lang": "hi",
+    "owner": "boom",
+    "userAgent": "browser"
+  },
+  {
+    "id": "factly-en",
+    "type": "rss",
+    "name": "Factly",
+    "url": "https://factly.in/feed/",
+    "lang": "en",
+    "owner": "factly",
+    "note": "IFCN signatory"
+  },
+  {
+    "id": "newschecker-en",
+    "type": "rss",
+    "name": "Newschecker",
+    "url": "https://newschecker.in/feed",
+    "lang": "en",
+    "owner": "newschecker",
+    "note": "IFCN signatory"
+  },
+  {
+    "id": "newschecker-hi",
+    "type": "rss",
+    "name": "Newschecker",
+    "url": "https://newschecker.in/hi/feed",
+    "lang": "hi",
+    "owner": "newschecker"
+  },
+  {
+    "id": "vishvas-hi",
+    "type": "rss",
+    "name": "Vishvas News",
+    "url": "https://www.vishvasnews.com/feed/",
+    "lang": "hi",
+    "owner": "vishvas-news",
+    "note": "IFCN signatory"
+  },
+  {
+    "id": "vishvas-en",
+    "type": "rss",
+    "name": "Vishvas News",
+    "url": "https://www.vishvasnews.com/english/feed/",
+    "lang": "en",
+    "owner": "vishvas-news"
+  },
+  {
+    "id": "altnews-en",
+    "type": "rss",
+    "name": "Alt News",
+    "url": "https://www.altnews.in/feed/",
+    "lang": "en",
+    "owner": "alt-news"
+  },
+  {
+    "id": "altnews-hi",
+    "type": "rss",
+    "name": "Alt News",
+    "url": "https://www.altnews.in/hindi/feed/",
+    "lang": "hi",
+    "owner": "alt-news"
+  },
+  {
+    "id": "factcrescendo-en",
+    "type": "rss",
+    "name": "Fact Crescendo",
+    "url": "https://english.factcrescendo.com/feed/",
+    "lang": "en",
+    "owner": "fact-crescendo",
+    "note": "IFCN signatory"
+  }
+]

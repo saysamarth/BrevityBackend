@@ -18,4 +18,18 @@ function vectorIndexDefinition(numDimensions = Number(process.env.EMBEDDING_DIMS
     };
 }
 
-module.exports = { VECTOR_INDEX_NAME, vectorIndexDefinition };
+/** Vector index on factchecks.embedding (claim vectors), for matching story claims. */
+const FACTCHECK_INDEX_NAME = 'factchecks_embedding';
+
+function factCheckIndexDefinition(numDimensions = Number(process.env.EMBEDDING_DIMS) || 768) {
+    return {
+        fields: [
+            { type: 'vector', path: 'embedding', numDimensions, similarity: 'cosine' },
+            { type: 'filter', path: 'verdict' },
+            { type: 'filter', path: 'publishedAt' },
+            { type: 'filter', path: 'lang' },
+        ],
+    };
+}
+
+module.exports = { VECTOR_INDEX_NAME, vectorIndexDefinition, FACTCHECK_INDEX_NAME, factCheckIndexDefinition };
