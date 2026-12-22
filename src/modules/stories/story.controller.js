@@ -7,10 +7,11 @@ const mongoose = require('mongoose');
 const Article = require('../news/article.model');
 const Story = require('./story.model');
 const { toApiArticle } = require('../feed/feed.controller');
+const gate = require('../verify/gate');
 
 const HOUR = 3600e3;
 const LANG_RE = /^[a-z]{2,3}$/;
-const FIELDS = '_id title description url urlToImage publishedAt sourceId sourceName author content lang category region state city scope entities storyId trust';
+const FIELDS = '_id title description url urlToImage publishedAt sourceId sourceName author content lang category region state city scope entities storyId trust credibility';
 
 /** Trending score: spread (publishers) decayed by time since the last article, plus current velocity. */
 function trendScore(story, now = new Date()) {
@@ -29,6 +30,7 @@ function toApiStory(story, extra = {}) {
         langs: story.langs || [],
         firstSeen: story.firstSeen,
         lastSeen: story.lastSeen,
+        independentSources: story.independentSources ?? null,
         ...extra,
     };
 }
@@ -71,8 +73,8 @@ async function getTrending(req, res, next) {
             .sort({ sourceCount: -1, lastSeen: -1 })
             .limit(150)
             .lean();
-        const ranked = stories.sort((a, b) => trendScore(b, now) - trendScore(a, now));
-        const members = await Article.find({ storyId: { $in: ranked.map((s) => s._id) }, lang: { $in: langs } }).select(FIELDS).lean();
+        const ranked = stories.filter((s) => gate.storyVisible(s)).sort((a, b) => trendScore(b, now) - trendScore(a, now));
+        const members = await Article.find({ storyId: { $in: ranked.map((s) => s._id) }, lang: { $in: langs }, ...gate.visibleFilter() }).select(FIELDS).lean();
         const byStory = new Map();
         for (const a of members) {
             const k = String(a.storyId);
@@ -109,7 +111,8 @@ async function getStory(req, res, next) {
         return res.json({
             success: true,
             data: {
-                story: toApiStory(story),
+                // Full "how we checked" detail (score, reasons, fact-checks) once VERIFY_SHOW is on.
+                story: toApiStory(story, gate.showing() ? { verification: toApiVerification(story) } : {}),
                 articles: articles.map(toApiArticle),
                 sources: [...new Set(articles.map((a) => a.sourceName))],
             },
@@ -119,4 +122,21 @@ async function getStory(req, res, next) {
     }
 }
 
-module.exports = { getTrending, getStory, trendScore, pickCard, toApiStory };
+/** The story's verification for the app: score, reasons and the fact-checks it repeats or reports. */
+function toApiVerification(story) {
+    const v = story.verification;
+    if (!v) return null;
+    return {
+        score: v.score,
+        label: v.label,
+        level: v.level,
+        checkedAt: v.checkedAt,
+        reasons: (v.reasons || []).map((r) => ({ code: r.code, text: r.text, params: r.params || {}, url: r.url || null })),
+        factChecks: (story.factChecks || [])
+            .filter((f) => f.relation === 'same' || f.relation === 'debunks')
+            .map((f) => ({ publisher: f.publisher, verdict: f.verdict, rating: f.rating || null, claim: f.claim, url: f.url, relation: f.relation })),
+        voices: story.voices || [],
+    };
+}
+
+module.exports = { getTrending, getStory, trendScore, pickCard, toApiStory, toApiVerification };

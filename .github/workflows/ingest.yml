@@ -56,6 +56,10 @@ jobs:
           VERIFY_PER_RUN_CAP: ${{ vars.VERIFY_PER_RUN_CAP }}
           FACTMATCH_DAILY_BUDGET: ${{ vars.FACTMATCH_DAILY_BUDGET }}
           FACTMATCH_MIN_COS: ${{ vars.FACTMATCH_MIN_COS }}
+          # Credibility rollout switches; keep in step with the Vercel env (src/modules/verify/gate.js).
+          VERIFY_SHOW: ${{ vars.VERIFY_SHOW }}
+          VERIFY_ENFORCE: ${{ vars.VERIFY_ENFORCE }}
+          BREAKING_MIN_CREDIBILITY: ${{ vars.BREAKING_MIN_CREDIBILITY }}
           # Optional: Google Fact Check Tools API key (off without it).
           FACTCHECK_API_KEY: ${{ secrets.FACTCHECK_API_KEY }}
           BREAKING_MIN_SOURCES: ${{ vars.BREAKING_MIN_SOURCES }}

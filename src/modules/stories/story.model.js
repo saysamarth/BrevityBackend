@@ -61,6 +61,27 @@ const storySchema = new mongoose.Schema(
             default: undefined,
         },
         factMatch: { type: new mongoose.Schema({ at: Date }, { _id: false }), default: undefined },
+        // A BlyFt reviewer's verdict (src/modules/verify/review.js). Overrides everything in the score.
+        review: {
+            type: new mongoose.Schema({
+                verdict: { type: String, enum: ['true', 'misleading', 'false', 'unproven'] },
+                note: String,
+                url: String, // evidence
+                by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+                at: Date,
+            }, { _id: false }),
+            default: undefined,
+        },
+        // Reader reports summary (src/modules/verify/reports.js); weight feeds the score.
+        reports: {
+            type: new mongoose.Schema({
+                count: Number,
+                weight: Number,
+                brigading: Boolean,
+                lastAt: Date,
+            }, { _id: false }),
+            default: undefined,
+        },
         // Credibility score (src/modules/verify/score.js); hash = inputs it was computed from.
         verification: {
             type: new mongoose.Schema({

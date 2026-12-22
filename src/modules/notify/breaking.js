@@ -7,6 +7,7 @@
  * in production for a few days (see the overnight notes).
  */
 const { sendToUser, tally } = require('./notify.service');
+const gate = require('../verify/gate');
 const { withDefaults } = require('./settings');
 
 const HOUR = 3600e3;
@@ -20,12 +21,16 @@ function readBreakingConfig(env = process.env) {
         maxAgeHours: num('BREAKING_MAX_AGE_HOURS', 8), // story must be new, not an old one revived
         perDay: num('BREAKING_PER_DAY', 3), // across all users
         perRun: num('BREAKING_PER_RUN', 1),
+        minCredibility: num('BREAKING_MIN_CREDIBILITY', 70),
     };
 }
 
 function isBreaking(story, cfg, now = new Date()) {
     return (
         !story.breakingAt &&
+        // Never push unconfirmed news during a crisis: needs a credible score and two
+        // independent voices (or an official source) once enforcement is on.
+        gate.pushWorthy(story, { minScore: cfg.minCredibility }) &&
         (story.sourceCount || 0) >= cfg.minSources &&
         (story.velocity || 0) >= cfg.minVelocity &&
         story.firstSeen && now - new Date(story.firstSeen) <= cfg.maxAgeHours * HOUR

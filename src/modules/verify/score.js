@@ -268,4 +268,28 @@ async function scorePending({
     return { stories: stories.length, scored, labels, basicArticles: loose.length };
 }
 
-module.exports = { scoreStory, scoreArticle, scorePending, inputsHash, applyVerdict, config };
+/**
+ * Rescore one story now (after a reviewer verdict or a burst of reports) instead
+ * of waiting for the next ingest run. Writes the story's verification and its
+ * articles' credibility. @returns {Promise<object|null>} the verification
+ */
+async function rescoreStory(storyId, {
+    Article = require('../news/article.model'),
+    Story = require('../stories/story.model'),
+    now = new Date(),
+    owners,
+    cfg = config,
+} = {}) {
+    const s = await Story.findById(storyId)
+        .select('_id firstSeen updatedAt claimCheck factChecks review reports independentSources voices')
+        .lean();
+    if (!s) return null;
+    const members = await Article.find({ storyId: s._id }).select('_id storyId sourceId sourceName trust author title description').lean();
+    if (!members.length) return null;
+    const v = { ...scoreStory(s, members, { now, owners, cfg }), hash: inputsHash(s, { now, cfg }), checkedAt: now, version: cfg.version };
+    await Story.updateOne({ _id: s._id }, { $set: { verification: v } });
+    await Article.updateMany({ storyId: s._id }, { $set: { credibility: credibilityOf(v, now) } });
+    return v;
+}
+
+module.exports = { scoreStory, scoreArticle, scorePending, rescoreStory, inputsHash, applyVerdict, credibilityOf, config };

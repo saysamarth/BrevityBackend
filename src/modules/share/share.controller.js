@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 const Article = require('../news/article.model');
 const { renderSharePage, renderNotFound } = require('./sharePage');
 
-const FIELDS = '_id title description url urlToImage sourceName publishedAt lang storyId';
+const FIELDS = '_id title description url urlToImage sourceName publishedAt lang storyId credibility';
 
 /** Public base URL for share links (the deployed backend), without trailing slash. */
 function publicBaseUrl(req, env = process.env) {
@@ -35,7 +35,8 @@ async function getSharePage(req, res, next) {
         res.set('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
         // Pages show publisher images and are read by link-preview crawlers.
         res.set('Content-Security-Policy', "default-src 'none'; img-src https: http: data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
-        return res.type('html').send(renderSharePage({ article, pageUrl: shareUrlFor(req, article._id), coverage }));
+        const credibility = require('../verify/gate').apiCredibility(article);
+        return res.type('html').send(renderSharePage({ article, pageUrl: shareUrlFor(req, article._id), coverage, credibility }));
     } catch (error) {
         return next(error);
     }

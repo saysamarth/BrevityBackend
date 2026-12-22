@@ -7,6 +7,7 @@
  *     pageSize, hasMore }, timestamp }
  */
 const Article = require('../news/article.model');
+const gate = require('../verify/gate');
 
 const MAX_PAGE_SIZE = 50;
 const DEFAULT_PAGE_SIZE = 20;
@@ -57,6 +58,8 @@ function buildFeedQuery(query = {}, now = new Date()) {
     if (requireImage) filter.urlToImage = { $nin: [null, ''] };
     const cats = CATEGORY_MAP[category];
     if (cats) filter.category = cats.length === 1 ? cats[0] : { $in: cats };
+    // Only scored articles above the hide line, once enforcement is on.
+    Object.assign(filter, gate.visibleFilter());
 
     return { filter, page, pageSize, skip: (page - 1) * pageSize, category, langs };
 }
@@ -81,10 +84,12 @@ function toApiArticle(doc) {
         scope: doc.scope || null,
         entities: (doc.entities || []).map((e) => e.name),
         storyId: doc.storyId ? String(doc.storyId) : null,
+        // { score, label, level } once VERIFY_SHOW / VERIFY_ENFORCE is on (src/modules/verify/gate.js)
+        credibility: gate.apiCredibility(doc) || null,
     };
 }
 
-const FIELDS = '_id title description url urlToImage publishedAt sourceId sourceName author content lang category region state city scope entities storyId';
+const FIELDS = '_id title description url urlToImage publishedAt sourceId sourceName author content lang category region state city scope entities storyId credibility';
 
 /** GET /api/feed/latest?category=&lang=en,hi&page=&pageSize=&requireImage= */
 async function getLatestFeed(req, res, next) {

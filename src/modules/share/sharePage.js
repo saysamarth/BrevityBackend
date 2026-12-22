@@ -50,7 +50,15 @@ function openInAppHref(pageUrl, { androidPackage = ANDROID_PACKAGE } = {}) {
  * @param {string} p.pageUrl   canonical https URL of this page
  * @param {Array}  [p.coverage] other outlets' articles on the same story
  */
-function renderSharePage({ article, pageUrl, coverage = [] }) {
+/** "82% credible" pill, or a clear warning for stories rated false. */
+function credibilityLine(c) {
+    if (!c || typeof c.score !== 'number') return '';
+    if (c.label === 'false') return '<p class="cred false">Rated false by fact-checkers. BlyFt does not show this story.</p>';
+    if (c.label === 'opinion') return '<p class="cred">Opinion</p>';
+    return `<p class="cred">${Math.round(c.score)}% credible · BlyFt check</p>`;
+}
+
+function renderSharePage({ article, pageUrl, coverage = [], credibility }) {
     const title = clip(article.title, 200);
     const description = clip(article.description, 300);
     const image = safeUrl(article.urlToImage);
@@ -103,6 +111,8 @@ ${image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitt
   ul { list-style:none; padding:0; margin:0; }
   li a { display:block; padding:12px 14px; margin-bottom:8px; background:var(--card); border-radius:12px; color:var(--fg); text-decoration:none; }
   li small { display:block; color:var(--muted); font-size:13px; }
+  .cred { display:inline-block; font-size:13px; font-weight:600; padding:4px 10px; border-radius:999px; margin:0 0 8px; background:var(--card); border:1px solid var(--muted); }
+  .cred.false { background:#fdecea; color:#a3261b; border-color:#e9a39b; }
   footer { color:var(--muted); font-size:13px; text-align:center; margin:28px 0 12px; }
 </style>
 </head>
@@ -113,6 +123,7 @@ ${image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitt
     ${image ? `<img class="hero" src="${esc(image)}" alt="" referrerpolicy="no-referrer">` : ''}
     <div class="body">
       ${meta ? `<p class="meta">${esc(meta)}</p>` : ''}
+      ${credibilityLine(credibility)}
       <h1>${esc(title)}</h1>
       ${description ? `<p class="desc">${esc(description)}</p>` : ''}
       <a class="btn primary" href="${esc(openInAppHref(pageUrl))}">Open in BlyFt</a>

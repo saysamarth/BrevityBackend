@@ -32,6 +32,7 @@ Rules:
 - Politely decline requests unrelated to the news story (coding, homework, personal advice) and steer back to the story.
 - ${langName ? `Reply in ${langName} unless the reader writes in another language; then reply in the reader's language.` : 'Reply in the same language as the reader\'s latest message.'}
 - Be concise and clear: short paragraphs or bullet points, no preamble.
+- If a verification note says the story is unconfirmed, disputed or rated false or misleading by fact-checkers, say so plainly when it matters to the answer, and never present a disputed claim as settled fact.
 - Always end every reply, including refusals, like this: write ${FOLLOWUP_MARKER} on its own line, then a JSON array of 3 short follow-up questions (under 10 words each, in the reply language) the reader might ask next about this story. Nothing after the array.`;
 }
 
@@ -49,9 +50,11 @@ function renderSources(sources) {
         const date = s.publishedAt ? new Date(s.publishedAt).toISOString().slice(0, 10) : 'undated';
         const head = `[${i + 1}] ${s.sourceName || 'Unknown'} (${date}${s.lang ? `, ${s.lang}` : ''}): ${trimText(s.title, 200)}`;
         if (i === 0) {
+            const v = s.verification;
+            const note = v ? `\nVerification note (BlyFt credibility check): ${v.score}% credible${v.reasons?.length ? `; ${v.reasons.join('; ')}` : ''}.` : '';
             const body = trimText(s.content && s.content.length > (s.description || '').length ? s.content : s.description, MAX_SOURCE_CHARS);
             const desc = s.description && body !== trimText(s.description, MAX_SOURCE_CHARS) ? `\n${trimText(s.description, 600)}` : '';
-            return `${head}${desc}\n${body}`;
+            return `${head}${note}${desc}\n${body}`;
         }
         return `${head}\n${trimText(s.description, MAX_RELATED_CHARS)}`;
     }).join('\n\n');
