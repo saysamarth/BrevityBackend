@@ -23,6 +23,7 @@ const { clusterPending } = require('../src/modules/stories/clusterer');
 const factchecks = require('../src/modules/verify/factchecks');
 const { claimCheckPending } = require('../src/modules/verify/claims');
 const { matchFactChecks } = require('../src/modules/verify/factcheckMatch');
+const { groundedPending } = require('../src/modules/verify/grounded');
 const { scorePending } = require('../src/modules/verify/score');
 
 const HOUR = 3600e3;
@@ -65,6 +66,8 @@ function readConfig(env = process.env) {
         factmatchDailyBudget: num(env.FACTMATCH_DAILY_BUDGET, 40),
         factmatchPerRunCap: num(env.FACTMATCH_PER_RUN_CAP, 4),
         factmatchMinCos: num(env.FACTMATCH_MIN_COS, 0.8),
+        groundedDailyBudget: num(env.GROUNDED_DAILY_BUDGET, 20),
+        groundedPerRunCap: num(env.GROUNDED_PER_RUN_CAP, 3),
         factcheckApiPerRun: num(env.FACTCHECK_API_PER_RUN, 10),
     };
 }
@@ -216,6 +219,21 @@ async function factMatchStep({ Article, cfg, now = new Date(), usage = { getUsag
     return { usedToday: used + res.calls, allowance: confirmAllowance, ...res };
 }
 
+/** Web-search check of serious single-source stories. Off unless GROUNDED_CHECK=true. */
+async function groundedStep({ Article, cfg, now = new Date(), usage = { getUsage, addUsage }, check = groundedPending, search }) {
+    const used = await usage.getUsage('grounded', { now });
+    const allowance = runAllowance({
+        dailyBudget: cfg.groundedDailyBudget,
+        used,
+        minuteOfDay: quotaClock(now).minuteOfDay,
+        intervalMin: cfg.intervalMin,
+        perRunCap: cfg.groundedPerRunCap,
+    });
+    const res = await check({ Article, now, allowance, ...(search ? { search } : {}) });
+    if (res.calls) await usage.addUsage('grounded', res.calls, { now });
+    return { usedToday: used + (res.calls || 0), allowance, ...res };
+}
+
 async function run({ dryRun = false, cfg = readConfig(), log = console.log } = {}) {
     const started = Date.now();
     const now = new Date();
@@ -258,6 +276,7 @@ async function run({ dryRun = false, cfg = readConfig(), log = console.log } = {
         });
         summary.claims = await claimsStep({ Article, cfg, now });
         summary.factMatch = await factMatchStep({ Article, cfg, now });
+        summary.grounded = await groundedStep({ Article, cfg, now });
         // Plain rules, no LLM: every recent story and loose article gets a credibility score.
         summary.credibility = await scorePending({ Article, now });
         // Push notifications need fresh stories, so they run last. No-op without FCM credentials.
@@ -279,4 +298,4 @@ if (require.main === module) {
         });
 }
 
-module.exports = { run, embedPending, classifyPending, factCheckStep, claimsStep, factMatchStep, readConfig };
+module.exports = { run, embedPending, classifyPending, factCheckStep, claimsStep, factMatchStep, groundedStep, readConfig };

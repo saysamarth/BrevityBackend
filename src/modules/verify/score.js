@@ -9,6 +9,7 @@
  *   3. + an official source (PIB…) backing it.
  *   4. - outlets contradicting each other on a core claim (not later updates).
  *   5. - a high-stakes claim still single-sourced after some hours.
+ *   5b. +/- an independent web search (grounded.js) on serious single-source claims.
  *   6. - reader reports (weighted, capped).
  *   7. Floor: AI-derived doubts alone never push a story below aiOnlyFloor, so the
  *      automation can't hide news on its own.
@@ -113,9 +114,19 @@ function scoreStory(story, members, { now = new Date(), owners, cfg = config } =
 
     // 5. Serious claim, still one source after a while.
     const ageH = story.firstSeen ? (now - new Date(story.firstSeen)) / HOUR : 0;
-    if (check?.stakes === 'high' && independentSources <= 1 && !official && ageH >= cfg.singleSourceAfterHours) {
+    const web = story.grounded?.hash && story.grounded.hash === check?.hash ? story.grounded : null;
+    if (check?.stakes === 'high' && independentSources <= 1 && !official && web?.verdict !== 'supported' && ageH >= cfg.singleSourceAfterHours) {
         score += cfg.singleSourceHighStakes;
         reasons.push(reason('unconfirmed', `Serious claim with no second source after ${cfg.singleSourceAfterHours} hours`, { hours: cfg.singleSourceAfterHours }));
+    }
+
+    // 5b. Web search (grounded.js): independent sources outside our feeds back or contradict the claim.
+    if (web?.verdict === 'supported') {
+        score += cfg.groundedSupport ?? 0;
+        reasons.push(reason('web_supported', 'Other sources on the web report this too', {}, web.sources?.[0]?.url));
+    } else if (web?.verdict === 'contradicted') {
+        score += cfg.groundedContradiction ?? 0;
+        reasons.push(reason('web_contradicted', web.note ? `Other sources differ: ${web.note}` : 'Other sources on the web report it differently', { note: web.note || '' }, web.sources?.[0]?.url));
     }
 
     // 6. Reader reports (weight computed when reports are filed; 1 = fully trusted reporter).
@@ -190,6 +201,7 @@ function inputsHash(story, { now = new Date(), cfg = config } = {}) {
         story.review?.at && new Date(story.review.at).getTime(),
         story.review?.verdict,
         story.reports?.weight,
+        story.grounded?.at && new Date(story.grounded.at).getTime(),
         old ? 1 : 0,
     ];
     return crypto.createHash('sha1').update(JSON.stringify(parts)).digest('hex').slice(0, 16);
@@ -219,7 +231,7 @@ async function scorePending({
     const stories = await Story.find({ lastSeen: { $gte: since } })
         .sort({ lastSeen: -1 })
         .limit(maxStories)
-        .select('_id firstSeen updatedAt claimCheck factChecks review reports verification.hash')
+        .select('_id firstSeen updatedAt claimCheck factChecks review reports grounded verification.hash')
         .lean();
     const todo = stories.map((s) => ({ s, hash: inputsHash(s, { now, cfg }) })).filter(({ s, hash }) => s.verification?.hash !== hash);
 
@@ -281,7 +293,7 @@ async function rescoreStory(storyId, {
     cfg = config,
 } = {}) {
     const s = await Story.findById(storyId)
-        .select('_id firstSeen updatedAt claimCheck factChecks review reports independentSources voices')
+        .select('_id firstSeen updatedAt claimCheck factChecks review reports grounded independentSources voices')
         .lean();
     if (!s) return null;
     const members = await Article.find({ storyId: s._id }).select('_id storyId sourceId sourceName trust author title description').lean();
