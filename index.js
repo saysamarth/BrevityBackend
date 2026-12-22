@@ -17,6 +17,7 @@ const personalizationRoutes = require('./src/modules/personalization/personaliza
 const storyRoutes = require('./src/modules/stories/story.routes');
 const chatRoutes = require('./src/modules/chat/chat.routes');
 const notifyRoutes = require('./src/modules/notify/notify.routes');
+const verifyRoutes = require('./src/modules/verify/verify.routes');
 const { getSharePage } = require('./src/modules/share/share.controller');
 const passport = require('passport');
 const { connectToDB } = require('./src/config/db');
@@ -90,6 +91,7 @@ app.use('/api/gemini', geminiRoutes);
 app.use('/api/feed', feedRoutes);
 app.use('/api/stories', storyRoutes);
 app.use('/api/chat', chatRoutes);
+app.use('/api/verify', verifyRoutes);
 app.use('/api', personalizationRoutes);
 app.use('/api', notifyRoutes);
 

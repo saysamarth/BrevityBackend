@@ -35,6 +35,13 @@ const userSchema = new mongoose.Schema({
         type: Boolean,
         default: false
     },
+    // reviewer: may see the fact-check review queue and set verdicts on stories.
+    // Granted by hand in the database; never settable through the API.
+    role: {
+        type: String,
+        enum: ['user', 'reviewer'],
+        default: 'user'
+    },
     emailVerificationToken: String,
     passwordResetToken: String,
     passwordResetExpires: Date,
