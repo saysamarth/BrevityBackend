@@ -20,6 +20,7 @@ const { quotaClock, runAllowance, getUsage, addUsage } = require('../src/modules
 const { fillMissingImages } = require('../src/modules/ingest/ogImage');
 const { classifyItems } = require('../src/modules/ingest/classifier');
 const { clusterPending } = require('../src/modules/stories/clusterer');
+const factchecks = require('../src/modules/verify/factchecks');
 
 const HOUR = 3600e3;
 
@@ -44,6 +45,13 @@ function readConfig(env = process.env) {
         clusterPerRunCap: num(env.CLUSTER_PER_RUN_CAP, 400),
         clusterSameLang: num(env.CLUSTER_SAME_LANG_THRESHOLD, 0.86),
         clusterCrossLang: num(env.CLUSTER_CROSS_LANG_THRESHOLD, 0.85),
+        // Fact-check feeds (src/modules/verify/factchecks.js).
+        factcheckLookbackDays: num(env.FACTCHECK_LOOKBACK_DAYS, 7),
+        factcheckPerRun: num(env.FACTCHECK_PER_RUN, 40),
+        factcheckEmbedPerRun: num(env.FACTCHECK_EMBED_PER_RUN, 40),
+        // LLM calls (batches of 15 headlines) for pages without ClaimReview markup.
+        factcheckLlmDailyBudget: num(env.FACTCHECK_LLM_DAILY_BUDGET, 24),
+        factcheckLlmPerRunCap: num(env.FACTCHECK_LLM_PER_RUN_CAP, 3),
     };
 }
 
@@ -129,6 +137,31 @@ async function classifyPending({ Article, cfg, now = new Date(), classify = clas
     return { usedToday: used + res.calls, allowance, pending, classified: ops.length, errors: res.errors };
 }
 
+/**
+ * Read professional fact-checkers' feeds into the factchecks collection: store new
+ * items, read their claim + verdict, embed the claims (shares the embed quota).
+ * @returns {Promise<object>} summary
+ */
+async function factCheckStep({ cfg, now = new Date(), items, usage = { getUsage, addUsage } }) {
+    const FactCheck = require('../src/modules/verify/factcheck.model');
+    const store = await factchecks.storeFactChecks(items, { FactCheck, now });
+    const llmUsed = await usage.getUsage('factcheck-llm', { now });
+    const llmAllowance = runAllowance({
+        dailyBudget: cfg.factcheckLlmDailyBudget,
+        used: llmUsed,
+        minuteOfDay: quotaClock(now).minuteOfDay,
+        intervalMin: cfg.intervalMin,
+        perRunCap: cfg.factcheckLlmPerRunCap,
+    });
+    const resolved = await factchecks.resolvePending({
+        FactCheck, perRunCap: cfg.factcheckPerRun, llmAllowance, llmModel: cfg.classifyModel,
+    });
+    await usage.addUsage('factcheck-llm', resolved.llmCalls, { now });
+    const embedded = await factchecks.embedFactChecks({ FactCheck, now, maxItems: cfg.factcheckEmbedPerRun, requestsPerMinute: cfg.embedRpm });
+    await usage.addUsage('embed', embedded.attempted, { now });
+    return { ...store, ...resolved, embedded: embedded.embedded, embedErrors: embedded.errors };
+}
+
 async function run({ dryRun = false, cfg = readConfig(), log = console.log } = {}) {
     const started = Date.now();
     const now = new Date();
@@ -136,12 +169,16 @@ async function run({ dryRun = false, cfg = readConfig(), log = console.log } = {
     const sources = createSources(configs);
     const { items, errors: feedErrors } = await fetchAll(sources, { since: new Date(now.getTime() - cfg.lookbackHours * HOUR) });
 
+    const checkers = createSources(factchecks.loadFactcheckerConfigs());
+    const fc = await fetchAll(checkers, { since: new Date(now.getTime() - cfg.factcheckLookbackDays * 24 * HOUR) });
+
     const summary = {
         at: now.toISOString(),
         dryRun,
         sources: sources.length,
         fetched: items.length,
         feedErrors,
+        factcheckFeeds: { sources: checkers.length, fetched: fc.items.length, feedErrors: fc.errors },
     };
 
     if (!dryRun) {
@@ -154,6 +191,8 @@ async function run({ dryRun = false, cfg = readConfig(), log = console.log } = {
             perRunCap: cfg.imageFillPerRun,
             skipSources: configs.filter((c) => c.ogImage === false).map((c) => c.id),
         });
+        // Before article embedding so fact-check claims get their (small) share of the embed quota.
+        summary.factchecks = await factCheckStep({ cfg, now, items: fc.items });
         summary.classify = await classifyPending({ Article, cfg, now });
         summary.embed = await embedPending({ Article, cfg, now });
         summary.stories = await clusterPending({
@@ -182,4 +221,4 @@ if (require.main === module) {
         });
 }
 
-module.exports = { run, embedPending, classifyPending, readConfig };
+module.exports = { run, embedPending, classifyPending, factCheckStep, readConfig };
