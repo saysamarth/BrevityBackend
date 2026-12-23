@@ -4,7 +4,8 @@
  * support or contradict them, fact-check relations); nothing here asks a model.
  *
  *   1. Start from the reporting outlet's reputation (trust 0.5..0.95 -> 50..72).
- *   2. + per extra independent voice backing the core claim (owner groups and wire
+ *   2. + per extra independent voice backing the core claim, i.e. the claim the most
+ *      independent voices back (owner groups and wire
  *      copies collapsed, see independence.js), capped.
  *   3. + an official source (PIB…) backing it.
  *   4. - outlets contradicting each other on a core claim (not later updates).
@@ -70,11 +71,26 @@ function scoreStory(story, members, { now = new Date(), owners, cfg = config } =
     const ownerOpts = { owners: ownerMap };
     const ownerOf = (a) => ownerMap.get(a.sourceId);
     const check = story.claimCheck;
-    const core = check?.claims?.[0];
+
+    // The claim the score is about: the one the most independent voices back, so a story
+    // several outlets cover isn't judged on a minor claim only one of them made (a live
+    // blog mixes events). Ties go to the first claim; claims with no listed supporters
+    // are ignored when choosing.
+    const backersOf = (claim) => {
+        const ids = new Set((claim?.supports || []).map(String));
+        return ids.size ? members.filter((a) => ids.has(String(a._id))) : [];
+    };
+    let core = check?.claims?.[0];
+    let bestVoices = -1;
+    for (const claim of check?.claims || []) {
+        const backing = backersOf(claim);
+        if (!backing.length) continue;
+        const n = independence(backing, ownerOpts).independentSources;
+        if (n > bestVoices) { core = claim; bestVoices = n; }
+    }
 
     // Who backs the core claim: the outlets the claim check says support it, else every member.
-    const supportIds = new Set((core?.supports || []).map(String));
-    const backing = core && supportIds.size ? members.filter((a) => supportIds.has(String(a._id))) : members;
+    const backing = backersOf(core);
     const backers = backing.length ? backing : members;
 
     // 1. Reputation of the most trusted outlet backing it.
