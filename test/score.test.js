@@ -93,3 +93,37 @@ test('scorePending: scores changed stories, copies onto articles, basic-scores l
     assert.deepEqual(articleOps[0].updateMany.update.$set.credibility, { score: 70, label: 'medium', level: 'basic', checkedAt: now });
     assert.deepEqual(articleOps[1].updateOne.update.$set.credibility, { score: 65, label: 'medium', level: 'basic', checkedAt: now });
 });
+
+test('core claim: the one the most independent voices back, not simply the first', () => {
+    const owners = new Map([['hindu', 'the-hindu-group'], ['bl', 'the-hindu-group'], ['toi', 'times-group'], ['ht', 'ht-media'], ['ndtv', 'ndtv']]);
+    const m = (id, sourceId, name) => ({ _id: id, sourceId, sourceName: name, trust: 0.8 });
+    const members = [m('a', 'hindu', 'The Hindu'), m('b', 'bl', 'BusinessLine'), m('c', 'toi', 'TOI'), m('d', 'ht', 'HT'), m('e', 'ndtv', 'NDTV')];
+    const now = new Date('2026-12-23T12:00:00Z');
+    const base = { firstSeen: new Date(now - 8 * 3600e3) };
+    // Live blog: claim 1 only one owner group (Hindu + BusinessLine) reports; claim 2 four independent outlets.
+    const blog = { ...base, claimCheck: { stakes: 'high', kind: 'report', claims: [
+        { text: 'Three GST bills introduced', supports: ['a', 'b'], contradicts: [] },
+        { text: 'Both Houses adjourned over protests', supports: ['a', 'c', 'd', 'e'], contradicts: [] },
+    ] } };
+    const v = scoreStory(blog, members, { now, owners });
+    const codes = v.reasons.map((r) => r.code);
+    assert.ok(codes.includes('independent'), 'counted as corroborated');
+    assert.ok(!codes.includes('single'));
+    assert.ok(!codes.includes('unconfirmed'), 'no single-source penalty for a widely covered story');
+    assert.equal(v.reasons.find((r) => r.code === 'independent').params.count, 4);
+
+    // Genuinely single-sourced serious claim still gets flagged.
+    const lone = { ...base, claimCheck: { stakes: 'high', kind: 'report', claims: [
+        { text: 'Bridge collapsed', supports: ['a', 'b'], contradicts: [] },
+    ] } };
+    const w = scoreStory(lone, members, { now, owners }).reasons.map((r) => r.code);
+    assert.ok(w.includes('single') && w.includes('unconfirmed'));
+
+    // Ties keep the first claim; claims with no listed supporters never win.
+    const tie = { ...base, claimCheck: { stakes: 'normal', kind: 'report', claims: [
+        { text: 'first', supports: ['a', 'c'], contradicts: [] },
+        { text: 'second', supports: ['d', 'e'], contradicts: [] },
+        { text: 'nobody', supports: [], contradicts: [] },
+    ] } };
+    assert.equal(scoreStory(tie, members, { now, owners }).reasons.find((r) => r.code === 'source').params.source, 'The Hindu');
+});

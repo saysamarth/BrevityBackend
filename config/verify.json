@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "note": "Credibility score weights (src/modules/verify/score.js). Scores are percentages. Change and re-run the eval (node scripts/verifyEval.js) before shipping.",
   "prior": { "minTrust": 0.5, "maxTrust": 0.95, "atMinTrust": 50, "atMaxTrust": 72, "defaultTrust": 0.7 },
   "perExtraVoice": 8,
