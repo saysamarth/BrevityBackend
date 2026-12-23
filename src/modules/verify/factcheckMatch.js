@@ -220,7 +220,8 @@ async function matchFactChecks({
     }).sort({ sourceCount: -1, lastSeen: -1 }).limit(maxStories).select('_id leadArticleId claimCheck.stakes claimCheck.claims').lean();
     summary.stories = stories.length;
     if (stories.length) {
-        const leads = await Article.find({ _id: { $in: stories.map((s) => s.leadArticleId).filter(Boolean) } }).select('+embedding _id').lean();
+        // Not '+embedding _id': with only _id beside it Mongoose drops the select:false field.
+        const leads = await Article.find({ _id: { $in: stories.map((s) => s.leadArticleId).filter(Boolean) } }).select('_id embedding').lean();
         const vecByLead = new Map(leads.map((a) => [String(a._id), a.embedding]));
         const since = new Date(now.getTime() - 180 * DAY);
         for (const s of stories) {
@@ -237,7 +238,7 @@ async function matchFactChecks({
 
     // B. Fact-checks not yet swept against recent articles.
     const fresh = await FactCheck.find({ status: 'ready', embeddedAt: { $exists: true }, matchedAt: { $exists: false } })
-        .sort({ publishedAt: -1 }).limit(maxFactChecks).select('+embedding _id').lean();
+        .sort({ publishedAt: -1 }).limit(maxFactChecks).select('_id embedding').lean();
     summary.factChecks = fresh.length;
     const since14 = new Date(now.getTime() - 14 * DAY);
     const swept = [];
@@ -284,6 +285,7 @@ async function matchFactChecks({
     if (todo.length && confirmAllowance > 0) {
         const fcs = await FactCheck.find({ _id: { $in: [...new Set(todo.map((p) => p.factCheckId))] } }).lean();
         const fcById = new Map(fcs.map((f) => [String(f._id), f]));
+        // Not '+embedding _id': with only _id beside it Mongoose drops the select:false field.
         const leads = await Article.find({ _id: { $in: storyDocs.map((s) => s.leadArticleId).filter(Boolean) } }).select('_id description').lean();
         const leadById = new Map(leads.map((a) => [String(a._id), a]));
         const ready = todo
